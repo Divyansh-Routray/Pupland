@@ -1026,10 +1026,112 @@ component(window.SakugaFX);
 </script>
 <script>
 // ===== CONFIG: your data. Clips, quotes, stats, videos and Wrapped numbers =====
-const CONFIG={wrapped:{year:2026,hours:2150,streams:312,longest:'11h 42m',day:'Friday',panic:1284,week:[30,28,35,40,78,56,22],moments:['The 3AM panic','Impossible comeback','The chair slip'],top:[['Just Chatting',410],['Horror Game',320],['Roguelike',260],['Platformer',190],['Party Game',120]]},videos:[{t:'Pup vs The Haunted Mansion',by:'@fan_one',k:'Edit',len:'0:58',e:'👻',h:280,u:'https://www.twitch.tv/profoundpup'},{t:'The Panic Symphony',by:'@fan_two',k:'Music',len:'2:14',e:'🎻',h:330,u:'https://www.twitch.tv/profoundpup'},{t:'Chair Slip, Reanimated',by:'@fan_three',k:'Animation',len:'0:32',e:'🪑',h:20,u:'https://www.twitch.tv/profoundpup'},{t:'Best Of Pup: Year One',by:'@fan_four',k:'Compilation',len:'8:40',e:'🏆',h:50,u:'https://www.twitch.tv/profoundpup'},{t:'Goldfish Heist',by:'@fan_five',k:'Short film',len:'3:05',e:'🐟',h:180,u:'https://www.twitch.tv/profoundpup'},{t:'Pup Plays Pupland',by:'@fan_six',k:'Gameplay',len:'1:20',e:'🎪',h:310,u:'https://www.twitch.tv/profoundpup'}],channel:'profoundpup',submitUrl:'https://www.twitch.tv/profoundpup',newDays:14,tiers:{SSR:5000,SR:1000,R:200},
-stats:[['panic','Panic counter',1284,1],['deaths','Deaths this month',342],['hours','Hours streamed',2150],['quits','Rage quits',87]],
-clips:[{t:'The 3AM panic',v:6200,d:'2026-08-02'},{t:'Impossible comeback',v:5400,d:'2026-09-10'},{t:'Chair slip',v:2100,d:'2026-10-01'},{t:'Raid train chaos',v:1500,d:'2026-11-29'},{t:'Clutch at 1 HP',v:700,d:'2026-07-20'},{t:'Jumpscare scream',v:420,d:'2026-12-02'},{t:'Chat takes over',v:260,d:'2026-06-15'},{t:'Coffee break',v:90,d:'2026-12-03'},{t:'Menu simulator',v:55,d:'2026-05-01'},{t:'Slow Tuesday',v:30,d:'2026-04-12'}],
-quotes:{N:['“I swear I had it.”','“One more game. Just one.”','“Who put that there?!”'],R:['“Chat, don’t look at my screen.”','“This is fine. This is fine.”'],SR:['“Okay but what if I just… don’t panic?”'],SSR:['“I am NOT panicking. This is my calm voice.”']}};
+const CONFIG = {
+  wrapped: {
+    year: 2026,
+    hours: 2150,
+    streams: 312,
+    longest: '11h 42m',
+    day: 'Friday',
+    panic: 1284,
+    week: [30, 28, 35, 40, 78, 56, 22],
+    moments: ['The 3AM panic', 'Impossible comeback', 'The chair slip'],
+    top: [
+      ['Just Chatting', 410],
+      ['Horror Game', 320],
+      ['Roguelike', 260],
+      ['Platformer', 190],
+      ['Party Game', 120],
+    ],
+  },
+  // Video fields: t = title, k = category, e = emoji, h = background hue (degrees), u = URL.
+  videos: [
+    {
+      t: 'Pup vs The Haunted Mansion',
+      by: '@fan_one',
+      k: 'Edit',
+      len: '0:58',
+      e: '👻',
+      h: 280,
+      u: 'https://www.twitch.tv/profoundpup',
+    },
+    {
+      t: 'The Panic Symphony',
+      by: '@fan_two',
+      k: 'Music',
+      len: '2:14',
+      e: '🎻',
+      h: 330,
+      u: 'https://www.twitch.tv/profoundpup',
+    },
+    {
+      t: 'Chair Slip, Reanimated',
+      by: '@fan_three',
+      k: 'Animation',
+      len: '0:32',
+      e: '🪑',
+      h: 20,
+      u: 'https://www.twitch.tv/profoundpup',
+    },
+    {
+      t: 'Best Of Pup: Year One',
+      by: '@fan_four',
+      k: 'Compilation',
+      len: '8:40',
+      e: '🏆',
+      h: 50,
+      u: 'https://www.twitch.tv/profoundpup',
+    },
+    {
+      t: 'Goldfish Heist',
+      by: '@fan_five',
+      k: 'Short film',
+      len: '3:05',
+      e: '🐟',
+      h: 180,
+      u: 'https://www.twitch.tv/profoundpup',
+    },
+    {
+      t: 'Pup Plays Pupland',
+      by: '@fan_six',
+      k: 'Gameplay',
+      len: '1:20',
+      e: '🎪',
+      h: 310,
+      u: 'https://www.twitch.tv/profoundpup',
+    },
+  ],
+  channel: 'profoundpup',
+  submitUrl: 'https://www.twitch.tv/profoundpup',
+  newDays: 14,
+  // Rarity codes: N = Common, R = Rare, SR = Super rare, SSR = Legendary.
+  tiers: { SSR: 5000, SR: 1000, R: 200 },
+  stats: [
+    ['panic', 'Panic counter', 1284, 1],
+    ['deaths', 'Deaths this month', 342],
+    ['hours', 'Hours streamed', 2150],
+    ['quits', 'Rage quits', 87],
+  ],
+  // Clip fields: t = title, v = view count, d = clip date.
+  clips: [
+    { t: 'The 3AM panic', v: 6200, d: '2026-08-02' },
+    { t: 'Impossible comeback', v: 5400, d: '2026-09-10' },
+    { t: 'Chair slip', v: 2100, d: '2026-10-01' },
+    { t: 'Raid train chaos', v: 1500, d: '2026-11-29' },
+    { t: 'Clutch at 1 HP', v: 700, d: '2026-07-20' },
+    { t: 'Jumpscare scream', v: 420, d: '2026-12-02' },
+    { t: 'Chat takes over', v: 260, d: '2026-06-15' },
+    { t: 'Coffee break', v: 90, d: '2026-12-03' },
+    { t: 'Menu simulator', v: 55, d: '2026-05-01' },
+    { t: 'Slow Tuesday', v: 30, d: '2026-04-12' },
+  ],
+  quotes: {
+    N: ['“I swear I had it.”', '“One more game. Just one.”', '“Who put that there?!”'],
+    R: ['“Chat, don’t look at my screen.”', '“This is fine. This is fine.”'],
+    SR: ['“Okay but what if I just… don’t panic?”'],
+    SSR: ['“I am NOT panicking. This is my calm voice.”'],
+  },
+};
 // Pupland rooms: everything inside the stalls.
 // One booth layout, one prize reveal, one sound kit, and the five games/pages that use them.
 // Data comes from CONFIG (defined just above this script in index.html).
