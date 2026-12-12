@@ -97,7 +97,7 @@ function addToShelf(kind, item) {
   shelf[kind].unshift(item); shelf[kind] = shelf[kind].slice(0, 5);
   $$(`[data-shelf="${kind}"]`).forEach((box) => {
     box.innerHTML = shelf[kind].map((it) => kind === 'clip'
-      ? `<a class="chip t-${it.r}" href="${CLIPS_URL}" target="_blank" rel="noopener"><i></i><span>${it.t}</span><small>${TIER[it.r]}</small></a>`
+      ? `<a class="chip t-${it.r}" href="${it.u}" target="_blank" rel="noopener"><i></i><span>${it.t}</span><small>${TIER[it.r]}</small></a>`
       : `<div class="chip t-${it.r}"><i></i><span>${it.t}</span><small>${TIER[it.r]}</small></div>`).join('');
   });
 }
@@ -123,7 +123,7 @@ const PZ = (() => {
       if (o.plush !== undefined) art.append(plushCanvas(o.plush)); else art.innerHTML = '<svg width="56" height="56" style="color:#1f3f45"><use href="#i-play"/></svg>';
       $('#pz-title').textContent = o.clip.t;
       $('#pz-meta').innerHTML = `${o.clip.v.toLocaleString('en')} views · ${fmtDate(o.clip.d)}${isNew(o.clip) ? '<span class="new">New</span>' : ''}`;
-      go.href = CLIPS_URL; go.removeAttribute('role'); go.textContent = 'Watch the clip'; go.onclick = null;
+      go.href = o.clip.u; go.removeAttribute('role'); go.textContent = 'Watch the clip'; go.onclick = null;
     }
     if (o.plush !== undefined && !reduce) startOpen(o.plush); else reveal();
   }
