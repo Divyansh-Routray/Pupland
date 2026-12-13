@@ -8,12 +8,20 @@
 <meta name="theme-color" content="#fff7fb">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/style.css"\>
+<link rel="stylesheet" href="styles/style.css">
+<script type="importmap">
+  {
+    "imports": {
+      "three": "./node_modules/three/build/three.module.js",
+      "three/addons/": "./node_modules/three/examples/jsm/"
+    }
+  }
+</script>
 </head>
 <body>
 <header class="bar">
   <a class="brand" href="#top" onclick="(window.goTop?goTop():scrollTo(0,0));return false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><circle cx="10" cy="10" r="2" class="f"/></svg>Pupland</a>
-  <a class="tw" href="https://www.twitch.tv/profoundpup" target="_blank" rel="noopener"><img src="data:image/png;base64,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" alt="" width="28" height="28"><span>Profoundpup on Twitch</span></a>
+  <a class="tw" href="https://www.twitch.tv/profoundpup" target="_blank" rel="noopener"><img src="pup_icon.png" alt="" width="28" height="28"><span>Profoundpup on Twitch</span></a>
 </header>
 <main id="top">
 <section id="tour" aria-label="The fair">
@@ -244,10 +252,10 @@
 const CONFIG = {
   wrapped: {
     year: 2026,
-    hours: 2150,
-    streams: 312,
-    longest: '11h 42m',
-    day: 'Friday',
+    hours: 1599, // total hours streamed from twitchtracker.com
+    streams: 251, // total active days on twitch proxy 
+    longest: '48h', // I think the pupathon was 48 hours technically but it was split up due to having to restart the stream
+    day: 'Sunday', // day of the week with the most streams
     panic: 1284,
     week: [30, 28, 35, 40, 78, 56, 22],
     moments: ['The 3AM panic', 'Impossible comeback', 'The chair slip'],
@@ -533,6 +541,7 @@ const CONFIG = {
   },
 };
 </script>
+<script type="module" src="src/fair.js"></script>
 <script src="src/rooms.js"></script>
 <script src="threejs_compiled.js">
 </script>
