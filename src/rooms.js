@@ -16,6 +16,10 @@ const fmtDate = (d) => new Date(d).toLocaleDateString('en', { day: 'numeric', mo
 const POR = document.querySelector('.tw img').src;
 const CLIPS_URL = `https://www.twitch.tv/${CONFIG.channel}/clips`;
 let current = null; // the room that is open
+// every stall's score and events are filed under the player's name (src/player.js)
+const PU = window.PupUser;
+const points = (t) => CONFIG.tiers?.[t] || 0;
+const logEvent = (stall, ev) => { try { PU?.record?.(stall, ev); } catch (e) {} };
 
 // ── sound: tiny synthesised effects, no files. On by default, the speaker button in every room mutes ──
 const SND = (() => {
@@ -107,6 +111,7 @@ const PZ = (() => {
   const el = $('#prize'), card = $('#pz-card'), pc = $('#pz-plush'), pg = pc.getContext('2d'), dots = $('#pz-dots'), tapT = $('#pz-tap'), go = $('#pz-go');
   let again = null, last = null, need = 0, taps = 0, tier = 'N', kind = 0, busy = false;
   const drawPlush = (squash = 0) => { pg.setTransform(1, 0, 0, 1, 0, 0); pg.clearRect(0, 0, 360, 360); pg.setTransform(1, 0, 0, 1, 0, 0); plush(pg, kind, 180, 176, 0, 3); };
+  const addWhoMeta = () => { const who = PU?.user; if (!who) return; const span = document.createElement('span'); span.className = 'pz-for'; span.textContent = `· for ${who}`; $('#pz-meta').append(span); };
   function show(o) {
     last = document.activeElement; again = o.again; tier = o.tier; busy = false;
     el.className = 'prize on t-' + tier; el.setAttribute('aria-hidden', 'false'); el.style.setProperty('--tc', TCOL[tier]);
@@ -117,12 +122,14 @@ const PZ = (() => {
       art.innerHTML = '<span class="q">“</span>';
       $('#pz-title').textContent = o.quote.replace(/^[“"]|[”"]$/g, '');
       $('#pz-meta').textContent = 'Said live on stream';
+      addWhoMeta();
       go.removeAttribute('href'); go.setAttribute('role', 'button'); go.tabIndex = 0; go.textContent = 'Copy quote';
       go.onclick = (e) => { e.preventDefault(); const txt = `${o.quote} — Profoundpup`; (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => { go.textContent = 'Copied'; SND.play('coin'); }).catch(() => { go.textContent = 'Copy failed'; }); };
     } else {
       if (o.plush !== undefined) art.append(plushCanvas(o.plush)); else art.innerHTML = '<svg width="56" height="56" style="color:#0f172a"><use href="#i-play"/></svg>';
       $('#pz-title').textContent = o.clip.t;
       $('#pz-meta').innerHTML = `${o.clip.v.toLocaleString('en')} views · ${fmtDate(o.clip.d)}${isNew(o.clip) ? '<span class="new">New</span>' : ''}`;
+      addWhoMeta();
       go.href = o.clip.u; go.removeAttribute('role'); go.textContent = 'Watch the clip'; go.onclick = null;
     }
     if (o.plush !== undefined && !reduce) startOpen(o.plush); else reveal();
@@ -159,7 +166,11 @@ const PZ = (() => {
 
 const rollTier = () => { const r = Math.random(); return r < 0.03 ? 'SSR' : r < 0.15 ? 'SR' : r < 0.4 ? 'R' : 'N'; };
 function pickClip(t) { let pool = CONFIG.clips.filter((c) => tierOf(c.v) === t); if (!pool.length) pool = CONFIG.clips; const w = pool.map((c) => (isNew(c) ? 3 : 1)), tot = w.reduce((a, b) => a + b); let x = Math.random() * tot, k = 0; while ((x -= w[k]) > 0) k++; return pool[k]; }
-function winClip(t, extra = {}) { const clip = pickClip(t); addToShelf('clip', { t: clip.t, r: t }); PZ.show({ tier: t, clip, ...extra }); }
+function winClip(t, extra = {}) {
+  const clip = pickClip(t); addToShelf('clip', { t: clip.t, r: t });
+  logEvent(extra.stall || current || 'fair', { type: 'prize', tier: t, score: extra.score, detail: clip.t, meta: { clip: clip.u, plush: extra.plush ?? null } });
+  PZ.show({ tier: t, clip, ...extra });
+}
 
 // ════════════════ 01 · the claw machine ════════════════
 const Claw = (() => {
@@ -184,7 +195,7 @@ const Claw = (() => {
     else if (C.ph === 'rise') { C.y -= 280 * dt; if (C.y <= 0) { C.y = 0; C.ph = C.held >= 0 ? 'carry' : 'aimback'; } }
     else if (C.ph === 'aimback') { C.open = Math.min(1, C.open + dt * 3); if (C.open >= 1) { C.ph = 'aim'; dropB.disabled = false; } }
     else if (C.ph === 'carry') { C.x -= 260 * dt; C.tx = C.x; if (C.x <= CHUTE) { C.x = CHUTE; C.ph = 'release'; C.hv = 0; } }
-    else if (C.ph === 'release') { C.open = Math.min(1, C.open + dt * 4); C.hv += 1300 * dt; C.hy += C.hv * dt; if (C.hy >= 560) { C.ph = 'won'; SND.play('drop'); cab.classList.remove('bump'); void cab.offsetWidth; cab.classList.add('bump'); const k = pile[C.held].k; const c = at(glass, CHUTE / W, 0.9); puff(c.x, c.y, { n: 4, size: 12 }); later(450, () => winClip(rollTier(), { plush: k, again: reset })); } }
+    else if (C.ph === 'release') { C.open = Math.min(1, C.open + dt * 4); C.hv += 1300 * dt; C.hy += C.hv * dt; if (C.hy >= 560) { C.ph = 'won'; SND.play('drop'); cab.classList.remove('bump'); void cab.offsetWidth; cab.classList.add('bump'); const k = pile[C.held].k; const c = at(glass, CHUTE / W, 0.9); puff(c.x, c.y, { n: 4, size: 12 }); later(450, () => { const t = rollTier(); winClip(t, { plush: k, again: reset, score: points(t) }); }); } }
     if (C.held >= 0 && (C.ph === 'rise' || C.ph === 'carry')) { C.hx = C.x; C.hy = RAIL + C.y + 70; }
     pile.forEach((p) => { if (p.born && p.s < 1) p.s = Math.min(1, p.s + dt * 3); });
   }
@@ -219,7 +230,7 @@ const Claw = (() => {
     b.addEventListener('pointerdown', set(1)); ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, set(0))); });
   dropB.addEventListener('click', drop);
   addEventListener('keydown', (e) => {
-    if (current !== 'arcade' || PZ.open) return;
+    if (document.body.classList.contains('login-open') || current !== 'arcade' || PZ.open) return;
     if (e.key === 'ArrowLeft' || e.key === 'a') { C.L = 1; hideTip(); $('#bl').classList.add('held'); e.preventDefault(); }
     if (e.key === 'ArrowRight' || e.key === 'd') { C.R = 1; hideTip(); $('#br').classList.add('held'); e.preventDefault(); }
     if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest?.('button,a,sakuga-button')) { e.preventDefault(); drop(); }
@@ -242,6 +253,7 @@ const Range = (() => {
   function start() { run = true; shots = 10; hits = 0; resetDucks(); shells(); setHits(0); over.classList.add('hide'); SND.play('coin'); }
   function end() {
     run = false; const t = hits >= 8 ? 'SSR' : hits >= 6 ? 'SR' : hits >= 4 ? 'R' : 'N';
+    logEvent('range', { type: 'round', tier: t, score: hits, detail: hits === 0 ? 'No ducks this time' : `${hits} ${hits === 1 ? 'duck' : 'ducks'} down`, meta: { shots: 10 } });
     msg.textContent = hits === 0 ? 'No ducks this time' : `${hits} ${hits === 1 ? 'duck' : 'ducks'} down`; startB.textContent = 'Play again';
     over.classList.remove('hide');
     later(650, () => winClip(t, { again: start }));
@@ -378,9 +390,11 @@ const Pond = (() => {
       if (!reduce) { burst(e.pageX, e.pageY, { r: 40 }); }
       ui(); msg.textContent = left() > 0 ? 'Fancy another scoop?' : 'That was today’s last poi. The pool opens again tomorrow.';
       const r = f.r, q = CONFIG.quotes[r][Math.floor(Math.random() * CONFIG.quotes[r].length)];
+      logEvent('quotes', { type: 'catch', tier: r, score: points(r), detail: q.replace(/^[“"]|[”"]$/g, ''), meta: { fish: r } });
       later(800, () => { over.classList.remove('hide'); addToShelf('quote', { t: q.replace(/^[“"]|[”"]$/g, ''), r }); PZ.show({ tier: r, quote: q, again: () => { if (left() > 0) cast(); } }); });
     } else {
       hp--; SND.play('tear'); ring(e.pageX, e.pageY, { rx: 26, ry: 9 }); ui();
+      logEvent('quotes', { type: 'tear', detail: hp > 0 ? `Paper torn (${hp} left)` : 'The paper tore' });
       if (hp <= 0) { live = false; used++; save(); SND.play('fail'); ui(); msg.textContent = left() > 0 ? 'The paper tore. So close.' : 'The paper tore, and that was today’s last poi.'; over.classList.remove('hide'); }
     }
   });
@@ -409,11 +423,16 @@ const Board = (() => {
   const count = (el, to) => { const t0 = performance.now(); (function f(n) { const k = Math.min(1, (n - t0) / 1400); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString('en'); if (k < 1) requestAnimationFrame(f); })(t0); };
   function open() { zero(); requestAnimationFrame(() => requestAnimationFrame(() => { roll(S.panic); if (!reduce) SND.play('roll'); })); $$('#tiles b').forEach((b) => count(b, S[b.dataset.k])); }
   window.setStat = (k, v) => { S[k] = +v; if (k === 'panic') { buildOdo(v); roll(v); note(); } else { const b = $(`#tiles b[data-k="${k}"]`); if (b) b.textContent = (+v).toLocaleString('en'); } };
-  // practice panic: a big button that only counts on this screen
-  let mine = 0; try { mine = +localStorage.getItem('pupPanic') || 0; } catch (e) {}
-  const mineEl = $('#mypanic'); mineEl.textContent = mine.toLocaleString('en');
+  // practice panic: a big button that counts under the player's name
+  let mine = 0;
+  const mineEl = $('#mypanic');
+  const paintMine = async () => { try { const rows = await PU?.scores?.(); const row = rows?.find((s) => s.stall === 'stats'); mine = row ? row.total : 0; mineEl.textContent = mine.toLocaleString('en'); } catch (e) {} };
+  PU?.ready?.then(paintMine);
+  let lastKey = PU?.key;
+  PU?.onChange?.(() => { if (PU.key !== lastKey) { lastKey = PU.key; paintMine(); } });
   $('#panic').addEventListener('click', (e) => {
-    mine++; try { localStorage.setItem('pupPanic', mine); } catch (er) {} mineEl.textContent = mine.toLocaleString('en'); mineEl.classList.remove('bump'); void mineEl.offsetWidth; mineEl.classList.add('bump');
+    mine++; mineEl.textContent = mine.toLocaleString('en'); mineEl.classList.remove('bump'); void mineEl.offsetWidth; mineEl.classList.add('bump');
+    logEvent('stats', { type: 'panic', score: 1, detail: `Practice panic #${mine}` });
     SND.play('boing', 0.8 + Math.random() * 0.5); const c = at(e.currentTarget); burst(c.x, c.y, { r: 50 + Math.min(40, mine % 10 * 4) }); ticks(c.x, c.y, { n: 8, r: 70, len: 14, dir: -Math.PI / 2, fan: 1.6 });
     if (mine % 10 === 0) { SND.play('coin'); lines(c.x, c.y, { n: 12, len: 120 }); for (let i = 0; i < 6; i++) later(i * 60, () => kira(c.x + (Math.random() - 0.5) * 200, c.y + (Math.random() - 0.5) * 160, { r: 12 })); }
   });
@@ -436,6 +455,7 @@ const Cinema = (() => {
   reel.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); });
   reel.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); pick(sel + (e.key === 'ArrowRight' ? 1 : -1)); reel.children[sel].focus(); } });
   pick(0, false);
+  screen.addEventListener('click', () => { const v = V[sel]; if (v) logEvent('cinema', { type: 'watch', score: 1, detail: v.t, meta: { by: v.by } }); });
   $('#subvid').href = CONFIG.submitUrl || `https://www.twitch.tv/${CONFIG.channel}`;
   return { open() {}, step() {}, draw() {}, leave() {} };
 })();
@@ -453,7 +473,7 @@ const Wrapped = (() => {
   function packSlide() { return { bg: 'c', hold: 1, html: `<p class="w-k">Your Pup Pack</p><p class="w-p" id="phint">Tap the pack three times to tear it open</p><div class="pack" id="pack" role="button" tabindex="0" aria-label="Card pack"><b>Pup<br>Pack</b></div><div class="cds" id="cds"></div><div class="w-acts" id="prb"></div>`, enter(el) {
     let taps = 0, flipped = 0, cards = []; const pk = el.querySelector('#pack');
     const hit = () => { taps++; pk.classList.remove('shake'); void pk.offsetWidth; pk.classList.add('shake'); SND.play('pop', 1 + taps * 0.2); const c = at(pk); ticks(c.x, c.y, { n: 7, r: 100, len: 16, dir: -Math.PI / 2, fan: 1.5 }); puff(c.x, c.y, { n: 3, size: 10 });
-      if (taps >= 3) { burst(c.x, c.y, { r: 90 }); ring(c.x, c.y + 60, { rx: 130, ry: 30 }); lines(c.x, c.y, { n: 12, len: 120 }); SND.play('win', 'R'); pk.classList.add('rip'); el.querySelector('#phint').textContent = 'Tap each card to flip it'; later(450, () => { pk.style.display = 'none'; deal(); }); }
+      if (taps >= 3) { burst(c.x, c.y, { r: 90 }); ring(c.x, c.y + 60, { rx: 130, ry: 30 }); lines(c.x, c.y, { n: 12, len: 120 }); SND.play('win', 'R'); logEvent('wrapped', { type: 'pack', score: 1, detail: 'Opened a Pup Pack' }); pk.classList.add('rip'); el.querySelector('#phint').textContent = 'Tap each card to flip it'; later(450, () => { pk.style.display = 'none'; deal(); }); }
       else el.querySelector('#phint').textContent = (3 - taps) + (3 - taps === 1 ? ' more tap' : ' more taps'); };
     pk.onclick = hit; pk.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hit(); } };
     function deal() { const pool = cardPool(); cards = []; while (cards.length < 3 && pool.length) cards.push(pool.splice(Math.random() * pool.length | 0, 1)[0]); const box = el.querySelector('#cds');
@@ -476,7 +496,7 @@ const Wrapped = (() => {
   ];
   function bars() { $('#wbars').innerHTML = S.map((_, i) => `<i><b style="width:${i < wi ? 100 : 0}%"></b></i>`).join(''); }
   function show(i) { const n = Math.max(0, Math.min(S.length - 1, i)); if (on && n !== wi) SND.play('flip'); wi = n; wt = 0; const s = S[wi](); st.className = 'sl sl-' + s.bg; st.innerHTML = s.html; hold = !!s.hold; bars(); st.querySelectorAll('[data-cu]').forEach((e) => cu(e, +e.dataset.cu)); if (s.enter) s.enter(st); }
-  const open = () => { on = true; wr.classList.add('on'); SND.play('coin'); show(0); setTimeout(() => $('#wx').focus(), 50); };
+  const open = () => { on = true; wr.classList.add('on'); SND.play('coin'); logEvent('wrapped', { type: 'open', detail: `Opened Pup Wrapped ${Wd.year}` }); show(0); setTimeout(() => $('#wx').focus(), 50); };
   const close = () => { on = false; wr.classList.remove('on'); $('#wopen').focus(); };
   $('#wopen').addEventListener('click', (e) => { const c = at(e.currentTarget); burst(c.x, c.y, { r: 50 }); later(220, open); });
   $('#wx').addEventListener('click', close);
@@ -485,13 +505,13 @@ const Wrapped = (() => {
   wr.addEventListener('pointerdown', (e) => { if (skip(e)) return; sx = e.clientX; sT = performance.now(); paused = true; });
   wr.addEventListener('pointerup', (e) => { paused = false; if (!sT) return; const dx = e.clientX - sx, dt = performance.now() - sT; sT = 0; if (Math.abs(dx) > 50) show(wi + (dx < 0 ? 1 : -1)); else if (dt < 350) show(wi + (e.clientX < innerWidth * 0.3 ? -1 : 1)); });
   wr.addEventListener('pointercancel', () => { paused = false; sT = 0; });
-  addEventListener('keydown', (e) => { if (!on) return; if (e.key === 'ArrowRight') show(wi + 1); if (e.key === 'ArrowLeft') show(wi - 1); if (e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
+  addEventListener('keydown', (e) => { if (!on || document.body.classList.contains('login-open')) return; if (e.key === 'ArrowRight') show(wi + 1); if (e.key === 'ArrowLeft') show(wi - 1); if (e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
   return { open() {}, step() {}, draw() {}, leave() { if (on) close(); } };
 })();
 
 // ── one loop for the canvases, running only for the room that is open ──
 const ROOMS = { arcade: Claw, range: Range, quotes: Pond, stats: Board, cinema: Cinema, wrapped: Wrapped };
-window.onRoom = (id) => { current = id; ROOMS[id]?.open(); SND.play('pop', 0.8); };
+window.onRoom = (id) => { current = id; ROOMS[id]?.open(); SND.play('pop', 0.8); logEvent(id, { type: 'enter' }); };
 window.onRoomLeave = (id) => { ROOMS[id]?.leave(); PZ.close(); current = null; };
 let lastT = performance.now();
 (function loop(now) {

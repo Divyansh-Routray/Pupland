@@ -13,7 +13,8 @@
   {
     "imports": {
       "three": "./node_modules/three/build/three.module.js",
-      "three/addons/": "./node_modules/three/examples/jsm/"
+      "three/addons/": "./node_modules/three/examples/jsm/",
+      "lenis": "./node_modules/lenis/dist/lenis.mjs"
     }
   }
 </script>
@@ -21,7 +22,13 @@
 <body>
 <header class="bar">
   <a class="brand" href="#top" onclick="(window.goTop?goTop():scrollTo(0,0));return false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><circle cx="10" cy="10" r="2" class="f"/></svg>Pupland</a>
-  <a class="tw" href="https://www.twitch.tv/profoundpup" target="_blank" rel="noopener"><img src="pup_icon.png" alt="" width="28" height="28"><span>Profoundpup on Twitch</span></a>
+  <div class="bar-right">
+    <button class="who" id="who" type="button" data-player aria-haspopup="dialog">
+      <span class="who-av" data-player-initial>P</span>
+      <span class="who-name" data-player-name>Player</span>
+    </button>
+    <a class="tw" href="https://www.twitch.tv/profoundpup" target="_blank" rel="noopener"><img src="pup_icon.png" alt="" width="28" height="28"><span>Profoundpup on Twitch</span></a>
+  </div>
 </header>
 <main id="top">
 <section id="tour" aria-label="The fair">
@@ -178,7 +185,11 @@
       <p class="kick">04 · Scoreboard</p>
       <h2 id="rt-stats">Counted on stream</h2>
       <p class="lead">Every panic, death, rage quit and hour live, kept on the board.</p>
-      <div class="practice"><p class="shelf-h">Practice panic</p><p class="note">Only counts on your screen. Go on.</p><button class="panicbtn" id="panic" type="button"><span>Panic</span></button><p class="mine"><b id="mypanic">0</b> practice panics</p></div>
+      <div class="practice"><p class="shelf-h">Practice panic</p><p class="note">Only counts on your screen. Go on.</p><button class="panicbtn" id="panic" type="button"><span>Panic</span></button><p class="mine"><b id="mypanic">0</b> practice panics · <span data-player-name>Player</span></p></div>
+      <div class="shelf myscores">
+        <p class="shelf-h">Your scores · <span data-player-name>Player</span></p>
+        <div class="score-list" id="score-list"><p class="empty">Play a stall to fill this in</p></div>
+      </div>
     </div>
     <div class="bstage">
       <div class="board" id="board">
@@ -246,6 +257,36 @@
 </div>
 
 <div id="wr" role="dialog" aria-modal="true" aria-label="Pup Wrapped"><div id="wbars"></div><button id="wx" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button><div id="wst" class="sl"></div><p class="w-hint">Tap the right side for next, left side for back</p></div>
+
+<div id="login" class="login" role="dialog" aria-modal="true" aria-labelledby="login-title" aria-hidden="true">
+  <form class="login-card" id="login-form" autocomplete="off">
+    <div class="login-top">
+      <span class="login-pup" aria-hidden="true"><svg viewBox="0 0 64 64"><ellipse cx="20" cy="18" rx="9" ry="13" fill="#e9b98f" transform="rotate(-24 20 18)"/><ellipse cx="44" cy="18" rx="9" ry="13" fill="#e9b98f" transform="rotate(24 44 18)"/><circle cx="32" cy="34" r="20" fill="#fffaf3" stroke="#1f3f45" stroke-width="2"/><circle cx="25" cy="31" r="3" fill="#1f3f45"/><circle cx="39" cy="31" r="3" fill="#1f3f45"/><ellipse cx="32" cy="39" rx="4" ry="3" fill="#f472b6"/><path d="M32 42v4M26 46c3 3 9 3 12 0" fill="none" stroke="#1f3f45" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <div>
+        <p class="login-k" id="login-k">Welcome to Pupland</p>
+        <h2 id="login-title">Who's playing?</h2>
+      </div>
+    </div>
+    <p class="login-lead" id="login-lead">Your name keeps your scores, prizes and the games you played on this browser.</p>
+    <section class="player-scores" id="player-scores" hidden>
+      <p class="shelf-h">Scores by stall</p>
+      <div class="ps-list" id="ps-list"></div>
+      <p class="score-recent-h">Recent events</p>
+      <ul class="ps-events" id="ps-events"></ul>
+    </section>
+    <label class="login-lab" id="login-name-lab" for="login-name">Your name</label>
+    <input id="login-name" name="name" class="login-input" maxlength="24" placeholder="e.g. ProfoundPup" autocomplete="nickname" enterkeyhint="go" required>
+    <p class="login-err" id="login-err" role="alert"></p>
+    <div class="login-saved" id="login-saved" hidden>
+      <p class="login-lab">Played here before</p>
+      <div class="login-users" id="login-users"></div>
+    </div>
+    <div class="login-acts">
+      <button class="btn1" id="login-go" type="submit">Enter the fair</button>
+      <button class="btn2" type="button" id="login-cancel" hidden>Back</button>
+    </div>
+  </form>
+</div>
 <script src="sakuga.js"></script>
 <script>
 // ===== CONFIG: your data. Clips, quotes, stats, videos and Wrapped numbers =====
@@ -542,6 +583,7 @@ const CONFIG = {
 };
 </script>
 <script type="module" src="src/fair.js"></script>
+<script src="src/player.js"></script>
 <script src="src/rooms.js"></script>
 <script src="threejs_compiled.js">
 </script>

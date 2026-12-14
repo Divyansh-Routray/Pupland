@@ -452,3 +452,85 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
   .hud{padding:4px 4px 10px}.score b{font-size:32px}
 }
 @media (prefers-reduced-motion:reduce){.prize.rays .pz-rays{animation:none}.odo .d span{transition:none}#pz-plush.wobble{animation:none}}
+
+/* ===== players: the name, the login popup and the score shelf ===== */
+.bar-right{display:flex;align-items:center;gap:10px}
+.who{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 14px 0 5px;border-radius:999px;background:var(--surface);color:var(--t1);font:800 14px/1 var(--ui);box-shadow:var(--soft);transition:transform .15s var(--ease),box-shadow .15s var(--ease)}
+.who:hover{transform:translateY(-2px)}
+.who:active{transform:scale(.97)}
+.who:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.who-av{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--cyan);color:var(--t1);font:600 18px/1 var(--display);box-shadow:inset 0 0 0 2px var(--t1)}
+.who-name{max-width:12ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who.mini{height:40px;padding-right:12px}
+.who.mini .who-av{width:30px;height:30px;font-size:16px}
+.rbar-right{display:flex;align-items:center;gap:10px}
+.playing-as{margin:16px 0 0;font:800 13px/1 var(--ui);color:var(--t2)}
+.playing-as b{color:var(--cyan)}
+.stop .playing-as{margin:-8px 0 18px}
+#intro .playing-as{margin:0 0 18px}
+
+/* the login popup */
+body.login-open{overflow:hidden}
+.login{position:fixed;inset:0;z-index:10000;display:none;place-items:center;padding:24px;background:rgba(15,23,42,.84);backdrop-filter:blur(4px)}
+.login.on{display:grid;animation:pzFade .25s var(--ease)}
+.login-card{width:min(440px,100%);margin:0;padding:28px;border-radius:28px;background:linear-gradient(160deg,#1e293b,#0f172a);box-shadow:inset 0 0 0 2px rgba(248,250,252,.08),0 24px 60px rgba(0,0,0,.45);animation:loginIn .45s cubic-bezier(.2,1.4,.35,1) both}
+@keyframes loginIn{from{opacity:0;transform:translateY(18px) scale(.96)}}
+.login-top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.login-pup{flex:none;width:64px;height:64px;border-radius:50%;background:var(--cyan);display:grid;place-items:center;box-shadow:inset 0 0 0 3px var(--t1)}
+.login-pup svg{width:56px;height:56px}
+.login-k{margin:0 0 4px;font:800 11px/1 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+.login-card h2{margin:0;font:600 30px/1.1 var(--display);color:var(--t1)}
+.login-lead{margin:0 0 20px;font:600 15px/22px var(--ui);color:var(--t2)}
+.login-lab{display:block;margin:0 0 8px;font:800 12px/1 var(--ui);color:var(--t2)}
+.login-input{width:100%;height:52px;padding:0 16px;border:0;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 2px rgba(248,250,252,.1);color:var(--t1);font:800 18px/1 var(--ui);outline:none}
+.login-input::placeholder{color:var(--t3);font-weight:700}
+.login-input:focus{box-shadow:inset 0 0 0 2px var(--cyan)}
+.login-input[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--panic)}
+.login-err{min-height:18px;margin:6px 0 0;font:700 12px/18px var(--ui);color:var(--panic)}
+.login-saved{margin-top:16px}
+.login-users{display:flex;flex-wrap:wrap;gap:8px}
+.login-users .who{height:40px}
+.login-acts{display:flex;gap:10px;margin-top:22px}
+.login-acts .btn1{flex:1}
+
+/* the scoreboard shelf */
+.myscores{max-width:340px}
+.score-list{display:grid;gap:8px}
+.score-list .empty{margin:0;color:var(--t3);font:700 14px/20px var(--ui)}
+.score-row{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 10px;padding:10px 12px;border-radius:14px;background:#0f172a}
+.score-row span{font:800 13px/1.2 var(--ui);color:var(--t1)}
+.score-row b{font:600 20px/1 var(--display);color:var(--cyan);font-variant-numeric:tabular-nums}
+.score-row small{grid-column:1/-1;font:700 11px/1.4 var(--ui);color:var(--t3)}
+.score-recent-h{margin:12px 0 0;font:800 11px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--t3)}
+.score-events{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.score-events li{position:relative;padding-left:14px;font:700 12px/16px var(--ui);color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score-events li::before{content:"";position:absolute;left:0;top:5px;width:6px;height:6px;border-radius:50%;background:var(--pink)}
+.pz-meta .pz-for{display:inline-block;margin-left:6px;color:var(--cyan);font-weight:800}
+
+@media (max-width:620px){
+  .bar{padding:0 14px}
+  .who{padding-right:9px}
+  .who-name{max-width:7ch}
+  .tw span{display:none}
+  .tw{padding:6px}
+  .rbar{padding:12px 14px}
+  .rbar-right{gap:8px}
+}
+.login [hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.login.on,.login-card{animation:none}}
+
+/* the player card inside the login popup: every stall's score at a glance */
+.login-card{max-height:min(88vh,760px);overflow:auto;overscroll-behavior:contain}
+.player-scores{margin:0 0 22px;padding:16px;border-radius:18px;background:rgba(15,23,42,.55);box-shadow:inset 0 0 0 2px rgba(248,250,252,.06)}
+.player-scores .shelf-h{margin:0 0 12px}
+.ps-list{display:grid;gap:6px}
+.ps-row{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 10px;padding:8px 10px;border-radius:12px;background:var(--surface)}
+.ps-row.none{opacity:.55}
+.ps-row span{font:800 12px/1.2 var(--ui);color:var(--t1)}
+.ps-row b{font:600 16px/1 var(--display);color:var(--cyan);font-variant-numeric:tabular-nums}
+.ps-row small{grid-column:1/-1;font:700 10.5px/1.3 var(--ui);color:var(--t3)}
+.ps-events{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px}
+.ps-events li{position:relative;padding-left:13px;font:700 11.5px/15px var(--ui);color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps-events li::before{content:"";position:absolute;left:0;top:4px;width:6px;height:6px;border-radius:50%;background:var(--pink)}
+.ps-events li.none{color:var(--t3);padding-left:0}
+.ps-events li.none::before{display:none}

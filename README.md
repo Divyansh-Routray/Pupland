@@ -5,6 +5,10 @@ GitHub Pages, Cloudflare Pages). Everything is inside it: the 3D fair, the games
 The only outside requests are Google Fonts (Bricolage Grotesque, JetBrains Mono, Press Start 2P).
 
 ## How the page works
+- The first visit asks for a name. It is kept in this browser's IndexedDB together with every
+  stall's scores and events, and shows in the header, the stall cards and each room. Click the
+  name chip in the header (or in a room's top bar) to review each stall's score, or to switch
+  player. The Scoreboard stall lists the saved scores too. `src/player.js` owns all of that.
 - The fair is a small 3D scene built in code with three.js. There is no picture of a carnival
   any more: tents, stalls, carts, bulbs, the ferris wheel and every sign are made in `src/fair.js`.
 - Scrolling moves one camera through the scene (the Motion Lab pattern: one tall section, a
