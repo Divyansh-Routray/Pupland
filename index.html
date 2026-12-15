@@ -13,7 +13,8 @@
   {
     "imports": {
       "three": "./node_modules/three/build/three.module.js",
-      "three/addons/": "./node_modules/three/examples/jsm/"
+      "three/addons/": "./node_modules/three/examples/jsm/",
+      "lenis": "./node_modules/lenis/dist/lenis.mjs"
     }
   }
 </script>
@@ -162,7 +163,7 @@
     </div>
     <div class="bstage">
       <div class="game" id="pond">
-        <div class="hud"><div class="pois" id="pois" aria-label="Poi left today"></div><div class="paper" id="paper" aria-label="Paper strength"></div></div>
+        <div class="hud"><div class="pois" id="pois" aria-label="Poi"></div><div class="paper" id="paper" aria-label="Paper strength"></div></div>
         <div class="screen-wrap"><canvas id="fs" aria-label="Goldfish pool"></canvas>
           <div class="g-over" id="fso"><p class="g-big" id="fsmsg">Three poi a day</p><button class="bigbtn" id="cast" type="button">Pick up a poi</button></div>
         </div>
@@ -267,73 +268,16 @@ const CONFIG = {
       ['Party Game', 120],
     ],
   },
-  // Video fields: t = title, k = category, e = emoji, h = background hue (degrees), u = URL.
-  videos: [
-    {
-      t: 'Pup vs The Haunted Mansion',
-      by: '@fan_one',
-      k: 'Edit',
-      len: '0:58',
-      e: '👻',
-      h: 280,
-      u: 'https://www.twitch.tv/profoundpup',
-    },
-    {
-      t: 'The Panic Symphony',
-      by: '@fan_two',
-      k: 'Music',
-      len: '2:14',
-      e: '🎻',
-      h: 330,
-      u: 'https://www.twitch.tv/profoundpup',
-    },
-    {
-      t: 'Chair Slip, Reanimated',
-      by: '@fan_three',
-      k: 'Animation',
-      len: '0:32',
-      e: '🪑',
-      h: 20,
-      u: 'https://www.twitch.tv/profoundpup',
-    },
-    {
-      t: 'Best Of Pup: Year One',
-      by: '@fan_four',
-      k: 'Compilation',
-      len: '8:40',
-      e: '🏆',
-      h: 50,
-      u: 'https://www.twitch.tv/profoundpup',
-    },
-    {
-      t: 'Goldfish Heist',
-      by: '@fan_five',
-      k: 'Short film',
-      len: '3:05',
-      e: '🐟',
-      h: 180,
-      u: 'https://www.twitch.tv/profoundpup',
-    },
-    {
-      t: 'Pup Plays Pupland',
-      by: '@fan_six',
-      k: 'Gameplay',
-      len: '1:20',
-      e: '🎪',
-      h: 310,
-      u: 'https://www.twitch.tv/profoundpup',
-    },
-  ],
   channel: 'profoundpup',
   submitUrl: 'https://www.twitch.tv/profoundpup',
   newDays: 14,
   // Rarity codes: N = Common, R = Rare, SR = Super rare, SSR = Legendary.
   tiers: { SSR: 5000, SR: 1000, R: 200 },
   stats: [
-    ['panic', 'Panic counter', 1284, 1],
-    ['deaths', 'Deaths this month', 342],
-    ['hours', 'Hours streamed', 2150],
-    ['quits', 'Rage quits', 87],
+    ['panic', 'Panic counter', 261, 1], // panic counter is at ~261 
+    ['deaths', 'Deaths this month', 342], // do we have this data anywhere?
+    ['hours', 'Hours streamed', 1599], // from twitchtracker 
+    ['quits', 'Rage quits', 87], // 
   ],
   // Clip fields: t = title, v = view count, d = clip date, u = clip URL.
   clips: [
@@ -533,12 +477,428 @@ const CONFIG = {
     { t: 'concensual jump', v: 1, d: '2026-07-16', u: 'https://www.twitch.tv/profoundpup/clip/RoughSecretiveBeanPJSugar-PhJrTPTAv8C0qy72' },
     { t: 'massacre', v: 1, d: '2026-02-15', u: 'https://www.twitch.tv/profoundpup/clip/ExpensiveYawningOkapiPMSTwin-pWED24-1OuwoHig-' },
   ],
-  quotes: {
-    N: ['“I swear I had it.”', '“One more game. Just one.”', '“Who put that there?!”'],
-    R: ['“Chat, don’t look at my screen.”', '“This is fine. This is fine.”'],
-    SR: ['“Okay but what if I just… don’t panic?”'],
-    SSR: ['“I am NOT panicking. This is my calm voice.”'],
-  },
+  quotes: [
+    {
+      "quote": "\"life is but a fad\" - LegoFace 2022",
+      "created": "Apr 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"oh dang, first quote ever\" - Pup 2022",
+      "created": "Apr 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"is there even a second quote?\" - pup 2022",
+      "created": "May 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"we should get some more quotes that are not about quotes\" - Pup 2022",
+      "created": "Jul 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"moonpool, pls\" - pup 2022",
+      "created": "Jul 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"nomad most rad\" - pup",
+      "created": "Jul 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"wow i wish cap hadn't passed out\" - pup 2022",
+      "created": "Jul 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"it's a meta quote library...a quote on a quote...a meta quote if you will\" - blitz 2022",
+      "created": "Jul 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"no more quotes about quotes \" - pup 2022",
+      "created": "Jul 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"I picked up the fucking fire extinguisher again\" - pup 2022",
+      "created": "Jul 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"I do everything just to spite you folks in chat\" - pup 2022",
+      "created": "Jul 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"..DONT-\" -pup 2022",
+      "created": "Jul 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"SHRUG\" - pup 2022",
+      "created": "Aug 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"just...don't listen to nomad\" - pup",
+      "created": "Aug 2022",
+      "game": "-"
+    },
+    {
+      "quote": "\"Is this the fastest I can go? 14 kph?\" - pup",
+      "created": "Jul 2023",
+      "game": "-"
+    },
+    {
+      "quote": "\"no, you're ugly\"",
+      "created": "Jun 2024",
+      "game": "-"
+    },
+    {
+      "quote": "be the coffee at midnight you want to see -lovelysugar",
+      "created": "Jun 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"am i even still live?\"",
+      "created": "Jun 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"naurrr\" - pup 6/28/24",
+      "created": "Jun 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"no.\" - pup 7/2024",
+      "created": "Jul 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"there's not really any quotes\" - pup 7/20/24",
+      "created": "Jul 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"my aim is....buttcheeks today\" - pup 7/20/24",
+      "created": "Jul 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"I would like some of your poop, please\" - pup 7/22/24",
+      "created": "Jul 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"i'm on so many cold drugs right now that i feel like...floaty\" - pup 7/24",
+      "created": "Jul 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"there's nothing wow wow wee wow about this nomad\" - pup",
+      "created": "Aug 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"resetti so we can forgetti \"",
+      "created": "Oct 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"wheres my nickle, kevin\"",
+      "created": "Oct 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"I'm afraid I prematurely shot my wad on what was supposed to be a dry run if you will, so I'm afraid I have something of a mess on my hands\" - cerp 11/28/24",
+      "created": "Nov 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"we can have multiple toilet snakes, that's alright\" - vlaf dec 3rd 2024",
+      "created": "Dec 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"these spawns are ass\" - pup 12/11/2024",
+      "created": "Dec 2024",
+      "game": "-"
+    },
+    {
+      "quote": "\"well you get the pipe...sorry i couldn't give you the special choking treatment\" - pup (the last of us part 1) 1/3/25",
+      "created": "Jan 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"you might of broken it techball\" - pup 1/8/2025",
+      "created": "Jan 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"i dont need a phone to shit talk cap\" - pup 1/8/25",
+      "created": "Jan 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"omg i love ass\" -cerp jan 10 25",
+      "created": "Jan 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"i care so very little\" - pup 1/17/2025",
+      "created": "Jan 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"nooo i want to hardcore fuck\"",
+      "created": "Jan 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"Just to loop back to how the stream started, this is probably because of the amount of porn games you have on your computer\" -lovelysugar, 2025",
+      "created": "Jan 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"...fuck it I'll just go home\" - pup in slime rancher",
+      "created": "Feb 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"shit, I can't carry all this shit\" - pup",
+      "created": "Feb 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"i didn't know I would be talking to a real life pickle\" - gabe 2/15/25",
+      "created": "Feb 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"you got one of them ass mugs?\" -pup",
+      "created": "Feb 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"I fucking hate squirrels\" - pup 3/2/2025",
+      "created": "Mar 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"I know, shut up\" - pup playing soma 3/4/25",
+      "created": "Mar 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"i'm literally a pot pie expert\" - pup 3/6/25",
+      "created": "Mar 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"I'm not a furry\" - pup 4/27/25",
+      "created": "Apr 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"do i have to hide? im hiding\" - pup (alien isolation)",
+      "created": "Jul 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"i only have 125 flamethrower ammo?\" - pup 7/6/25 alien isolation",
+      "created": "Jul 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"did we save the world?\" - pup (alien isolation)",
+      "created": "Jul 2025",
+      "game": "-"
+    },
+    {
+      "quote": "\"am i about to die?\" - pup 7/20/25",
+      "created": "Jul 2025",
+      "game": "Still Wakes the Deep"
+    },
+    {
+      "quote": "\"I wouldn't park near you...Actually anywhere\" - pup",
+      "created": "Aug 2025",
+      "game": "Silent Hill 2"
+    },
+    {
+      "quote": "\"i keep trying to butt slam the treats\" - pup 8/3/25",
+      "created": "Aug 2025",
+      "game": "KeyWe"
+    },
+    {
+      "quote": "\"that's a really long stick\" - pup darksouls 3",
+      "created": "Aug 2025",
+      "game": "DARK SOULS III"
+    },
+    {
+      "quote": "\"I'm having so much fucking fun right now\" - pup on marvel rivals 8/19/25",
+      "created": "Aug 2025",
+      "game": "Marvel Rivals"
+    },
+    {
+      "quote": "\"Its fucked, its all fucked\" - Pup 2k25",
+      "created": "Sep 2025",
+      "game": "Marvel Rivals"
+    },
+    {
+      "quote": "\"no dying please its literally illegal\" - pup",
+      "created": "Sep 2025",
+      "game": "Marvel Rivals"
+    },
+    {
+      "quote": "\"the fuck do you want me to do with these flowers?\" - pup playing \"Martha is Dead\"",
+      "created": "Oct 2025",
+      "game": "Martha Is Dead"
+    },
+    {
+      "quote": "\"ohh......no i don't get it\" - pup",
+      "created": "Oct 2025",
+      "game": "Escape Academy"
+    },
+    {
+      "quote": "\"what the fuck....i want kills\" - pup on temu apex",
+      "created": "Oct 2025",
+      "game": "Farlight 84"
+    },
+    {
+      "quote": "\"she literally shot me in the butt!\" - pup on temu apex 10/25",
+      "created": "Oct 2025",
+      "game": "Farlight 84"
+    },
+    {
+      "quote": "\"fuckin dumbass\" - zanget 10/22 on rivals",
+      "created": "Oct 2025",
+      "game": "Marvel Rivals"
+    },
+    {
+      "quote": "\"not even in my butt\" -pup 10/24/25",
+      "created": "Oct 2025",
+      "game": "Overwatch 2"
+    },
+    {
+      "quote": "\"I think I said something along the lines of-AUGHH\" -pup 10/25/2025",
+      "created": "Oct 2025",
+      "game": "Marvel Rivals"
+    },
+    {
+      "quote": "\"Bacon is the only meat from pigs my body will accept for some reason\" -bonk_op 10/25/25",
+      "created": "Oct 2025",
+      "game": "Marvel Rivals"
+    },
+    {
+      "quote": "\"that's a lot of reading...we'll do that if we need to later\" - pup 11/1/25 in the mortuary assistant",
+      "created": "Nov 2025",
+      "game": "The Mortuary Assistant"
+    },
+    {
+      "quote": "\"oh... you haven't solved anything\" - pup to vlaf in escape simulator 2 11/11/25",
+      "created": "Nov 2025",
+      "game": "Escape Simulator 2"
+    },
+    {
+      "quote": "\"a hot topic?!!?... I do belong here\" - pup 11/14/25",
+      "created": "Nov 2025",
+      "game": "Marvel Rivals"
+    },
+    {
+      "quote": "\"I think the best waffles are better than the best pancakes. But bad pancakes are better than bad waffles\" - ppears 1/6/26",
+      "created": "11 months ago",
+      "game": "ARC Raiders"
+    },
+    {
+      "quote": "\"waffles hold the syrup in a way I wanna be held\" -swerethecar 1/6/26",
+      "created": "11 months ago",
+      "game": "ARC Raiders"
+    },
+    {
+      "quote": "\"I thought you brought the hatch key but you only had the key to my heart -Raiders Rizzilations 4:21\" -centrizzi, 2025",
+      "created": "10 months ago",
+      "game": "ARC Raiders"
+    },
+    {
+      "quote": "\"can I play the game now?\" - pup in arc",
+      "created": "8 months ago",
+      "game": "ARC Raiders"
+    },
+    {
+      "quote": "\"I've been working on my napping skills\" - pup 4/5/26",
+      "created": "8 months ago",
+      "game": "ARC Raiders"
+    },
+    {
+      "quote": "\"no, i dont give a fuck\" - pup in arc raiders",
+      "created": "7 months ago",
+      "game": "ARC Raiders"
+    },
+    {
+      "quote": "\"no, I'm died\" -pup, 2026",
+      "created": "6 months ago",
+      "game": "-"
+    },
+    {
+      "quote": "\"Ah yes, thank you for bringing me somebody to bounce on\" -pup, 2026",
+      "created": "6 months ago",
+      "game": "-"
+    },
+    {
+      "quote": "\"I mean the white monster itself is dinner, obviously\" -pup",
+      "created": "6 months ago",
+      "game": "-"
+    },
+    {
+      "quote": "\"she's flourishing, she's showing off, very demure, much bitch.\" -hellcrossse, 2026",
+      "created": "6 months ago",
+      "game": "-"
+    },
+    {
+      "quote": "\"the family friendly name? white strings incant... what is it, a tampon?\" -pup, 2026",
+      "created": "5 months ago",
+      "game": "-"
+    },
+    {
+      "quote": "\"caps doing great\" - pup 7/8/26",
+      "created": "5 months ago",
+      "game": "ELDEN RING"
+    },
+    {
+      "quote": "\"I didn't abandon you, i just left you to die\" - Gabe 7/8/26",
+      "created": "5 months ago",
+      "game": "ELDEN RING"
+    },
+    {
+      "quote": "\"wake up in the morning feeling like 6-7, put my makeup on head out the door to see the imaginary lawn mower\" -swerve, 2026",
+      "created": "4 months ago",
+      "game": "Mistfall Hunter"
+    },
+    {
+      "quote": "\"shame, so to add a quote type \"Iquote add\" then add quote after. profou20Yuppers \" -hellcrossse 2026",
+      "created": "2 months ago",
+      "game": "Mortal Shell II"
+    },
+    {
+      "quote": "\"you got the oopie goopies gabe\" -pup, 2026",
+      "created": "2 months ago",
+      "game": "Mortal Shell II"
+    },
+    {
+      "quote": "\"im locked out, i need a locksmith\" -cap, 2026",
+      "created": "2 months ago",
+      "game": "Marvel Rivals"
+    },
+    {
+      "quote": "\"I chuckle every time you die, cause you feel my pain\" -kurai 2026",
+      "created": "2 months ago",
+      "game": "Mortal Shell II"
+    }
+  ]
 };
 </script>
 <script type="module" src="src/fair.js"></script>

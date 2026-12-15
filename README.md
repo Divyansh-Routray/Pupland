@@ -40,7 +40,7 @@ prize card, with tiers named Common, Rare, Super rare and Legendary.
 - Arcade: aim the claw by dragging across the glass, with the arrow buttons or ← →; drop with the big
   button or Space. Miss and it says so; catch a plush and tap it open for your clip.
 - Shooting range: 10 shots, golden ducks count twice; 4 hits for Rare, 6 for Super rare, 8 for Legendary.
-- Kingyo scooping: three poi a day (saved in the browser), three misses tear the paper; the fish colour
+- Kingyo scooping: unlimited poi for now, three misses tear the paper; the fish colour
   decides the quote tier. The quote card has a copy button.
 - Scoreboard: the panic counter rolls up like an odometer; the practice panic button only counts on
   your own screen.
