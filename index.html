@@ -13,7 +13,8 @@
   {
     "imports": {
       "three": "./node_modules/three/build/three.module.js",
-      "three/addons/": "./node_modules/three/examples/jsm/"
+      "three/addons/": "./node_modules/three/examples/jsm/",
+      "lenis": "./node_modules/lenis/dist/lenis.mjs"
     }
   }
 </script>
@@ -60,9 +61,9 @@
     </article>
     <article class="stop" data-i="5" aria-labelledby="st5">
       <p class="idx">05 / 06</p>
-      <h2 id="st5">Fan cinema</h2>
-      <p class="line">Edits, animations and short films made by chat.</p>
-      <div class="acts"><sakuga-button data-enter="cinema">Take a seat</sakuga-button><button class="ghost" data-next="6">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <h2 id="st5">Message wall</h2>
+      <p class="line">Notes, doodles and little clips from chat, pinned up for Pup.</p>
+      <div class="acts"><sakuga-button data-enter="cinema">Leave a message</sakuga-button><button class="ghost" data-next="6">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
     </article>
     <article class="stop" data-i="6" aria-labelledby="st6">
       <p class="idx">06 / 06</p>
@@ -71,7 +72,7 @@
       <div class="acts"><sakuga-button data-enter="wrapped">Open Pup Wrapped</sakuga-button><button class="ghost" data-next="0">Back to the top view<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button></div>
     </article>
     <nav id="ringmap" aria-label="Map of the fair">
-      <div class="mm"><svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="mm-clip"><circle r="48"/></clipPath><pattern id="mm-chk" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#ff8fb8"/><rect width="2" height="2" fill="#c8f1ec"/><rect x="2" y="2" width="2" height="2" fill="#c8f1ec"/></pattern><pattern id="mm-str" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#fff"/><rect width="1.5" height="3" fill="#ff8fb8"/></pattern><pattern id="mm-str2" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="#fff"/><rect width="1.5" height="3" fill="#81D8D0"/></pattern></defs><g clip-path="url(#mm-clip)"><circle r="50" fill="#a5e8cf"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#fff1e6" transform="rotate(-144.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#fff1e6" transform="rotate(-72.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#fff1e6" transform="rotate(0.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#fff1e6" transform="rotate(72.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#fff1e6" transform="rotate(144.0)"/><circle cx="-19.3" cy="38.6" r="2.3" fill="#7fd9b4"/><circle cx="-43.0" cy="-9.9" r="3.5" fill="#7fd9b4"/><circle cx="9.4" cy="41.8" r="2.3" fill="#ffc2d8"/><circle cx="37.4" cy="24.0" r="3.5" fill="#7fd9b4"/><circle cx="-40.4" cy="-15.0" r="2.4" fill="#ffc2d8"/><circle cx="32.4" cy="29.6" r="2.3" fill="#6ccfa6"/><circle cx="-39.1" cy="-18.8" r="3.0" fill="#7fd9b4"/><circle cx="12.4" cy="43.8" r="3.3" fill="#ffc2d8"/><circle cx="-28.1" cy="33.3" r="3.2" fill="#6ccfa6"/><circle cx="-45.9" cy="-7.3" r="2.6" fill="#ffc2d8"/><circle r="38" fill="#fff6ee"/><circle r="30" fill="none" stroke="#ffe3ee" stroke-width=".8"/><circle r="22" fill="none" stroke="#ffe3ee" stroke-width=".8"/><circle r="38" fill="none" stroke="#3fb6ac" stroke-width="1.8"/><line x1="0" y1="0" x2="6.4" y2="-26.2" stroke="#ff8fb8" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="26.9" y2="-2.0" stroke="#ff8fb8" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="10.2" y2="25.0" stroke="#ff8fb8" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="-20.6" y2="17.4" stroke="#ff8fb8" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="-23.0" y2="-14.2" stroke="#ff8fb8" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><rect x="-2.6" y="-1.8" width="5.2" height="3.6" rx="1.2" fill="#81D8D0" stroke="#fff" stroke-width=".8" transform="translate(17.0 -23.5) rotate(-144.0)"/><rect x="-2.6" y="-1.8" width="5.2" height="3.6" rx="1.2" fill="#ff8fb8" stroke="#fff" stroke-width=".8" transform="translate(27.6 9.0) rotate(-72.0)"/><rect x="-2.6" y="-1.8" width="5.2" height="3.6" rx="1.2" fill="#fffaf3" stroke="#fff" stroke-width=".8" transform="translate(0.0 29.0) rotate(0.0)"/><rect x="-2.6" y="-1.8" width="5.2" height="3.6" rx="1.2" fill="#81D8D0" stroke="#fff" stroke-width=".8" transform="translate(-27.6 9.0) rotate(72.0)"/><g class="mm-top"><path d="M0 0L9.00 0.00A9 9 0 0 1 8.11 3.90Z" fill="#fffaf3"/><path d="M0 0L8.11 3.90A9 9 0 0 1 5.61 7.04Z" fill="#ff8fb8"/><path d="M0 0L5.61 7.04A9 9 0 0 1 2.00 8.77Z" fill="#fffaf3"/><path d="M0 0L2.00 8.77A9 9 0 0 1 -2.00 8.77Z" fill="#ff8fb8"/><path d="M0 0L-2.00 8.77A9 9 0 0 1 -5.61 7.04Z" fill="#fffaf3"/><path d="M0 0L-5.61 7.04A9 9 0 0 1 -8.11 3.90Z" fill="#ff8fb8"/><path d="M0 0L-8.11 3.90A9 9 0 0 1 -9.00 0.00Z" fill="#fffaf3"/><path d="M0 0L-9.00 0.00A9 9 0 0 1 -8.11 -3.90Z" fill="#ff8fb8"/><path d="M0 0L-8.11 -3.90A9 9 0 0 1 -5.61 -7.04Z" fill="#fffaf3"/><path d="M0 0L-5.61 -7.04A9 9 0 0 1 -2.00 -8.77Z" fill="#ff8fb8"/><path d="M0 0L-2.00 -8.77A9 9 0 0 1 2.00 -8.77Z" fill="#fffaf3"/><path d="M0 0L2.00 -8.77A9 9 0 0 1 5.61 -7.04Z" fill="#ff8fb8"/><path d="M0 0L5.61 -7.04A9 9 0 0 1 8.11 -3.90Z" fill="#fffaf3"/><path d="M0 0L8.11 -3.90A9 9 0 0 1 9.00 -0.00Z" fill="#ff8fb8"/><circle r="9" fill="none" stroke="#fff" stroke-width="1.2"/><circle r="1.6" fill="#81D8D0"/></g><g class="mm-st" data-st="1" transform="translate(0.0 -31.3)"><g transform="rotate(-180.0)"><rect x="-6.5" y="-4.5" width="13" height="10" rx="2.2" fill="url(#mm-chk)" stroke="#fff" stroke-width="1.2"/><rect x="-6.5" y="-6" width="13" height="2.6" rx="1.3" fill="#81D8D0"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="2" transform="translate(29.8 -9.7)"><g transform="rotate(-108.0)"><rect x="-6.5" y="-4" width="13" height="9" rx="2" fill="#fffaf3" stroke="#fff" stroke-width="1"/><rect x="-7" y="-6.5" width="14" height="4.4" rx="1.6" fill="url(#mm-str)"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="3" transform="translate(18.4 25.3)"><g transform="rotate(-36.0)"><rect x="-6" y="-1" width="12" height="7" rx="2" fill="#3fb6ac" stroke="#fff" stroke-width="1"/><circle cy="-5.2" r="3.6" fill="#7fe0d6" stroke="#fff" stroke-width="1.1"/><circle cx="-1" cy="-5.6" r=".9" fill="#ff7a45"/><circle cx="1.2" cy="-4.6" r=".8" fill="#ffd76a"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="4" transform="translate(-18.4 25.3)"><g transform="rotate(36.0)"><rect x="-5.2" y="-5.2" width="10.4" height="10.4" rx="1.6" transform="rotate(45)" fill="url(#mm-str2)" stroke="#fff" stroke-width="1.1"/><circle r="1.4" fill="#ff8fb8"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="5" transform="translate(-29.8 -9.7)"><g transform="rotate(108.0)"><rect x="-6.5" y="-4" width="13" height="9.5" rx="2" fill="#ffc2d8" stroke="#fff" stroke-width="1.1"/><rect x="-7.5" y="-6.4" width="15" height="3" rx="1.5" fill="#fffaf3" stroke="#ffd76a" stroke-width=".8"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="6"><g transform="translate(6.5 -6.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g id="mm-you" class="sky"><g class="mm-head"><path class="mm-cone" d="M0 0L21 -11A23.7 23.7 0 0 1 21 11Z"/><g class="mm-pup"><ellipse cx="-1.4" cy="-3.6" rx="1.6" ry="2.6" fill="#e9b98f" transform="rotate(-30 -1.4 -3.6)"/><ellipse cx="-1.4" cy="3.6" rx="1.6" ry="2.6" fill="#e9b98f" transform="rotate(30 -1.4 3.6)"/><circle r="4" fill="#fffaf3" stroke="#1f3f45" stroke-width="1"/><circle cx="2.6" r="1.6" fill="#fff" stroke="#1f3f45" stroke-width=".6"/><circle cx="3.6" r=".7" fill="#1f3f45"/></g></g><g class="mm-bal"><path d="M-2.2 4.6h4.4l-.8 2.6h-2.8z" fill="#e9b98f"/><path d="M-2 4.6L-3.6 1M2 4.6L3.6 1" stroke="#1f3f45" stroke-width=".5"/><circle cy="-2" r="5.4" fill="#ff8fb8" stroke="#fff" stroke-width="1"/><path d="M0-7.4C-2.4-4 -2.4 0 0 3.4" fill="none" stroke="#fff" stroke-width=".8"/><circle cx="-1.8" cy="-4" r="1" fill="#fff" opacity=".8"/></g></g></g><circle r="48" fill="none" stroke="#fff" stroke-width="3"/><circle r="49.4" fill="none" stroke="#ffd3e4" stroke-width="1.2" stroke-dasharray="1.5 3" stroke-linecap="round"/></svg><button data-i="1" data-name="Arcade" style="left:50.0%;top:18.7%" aria-label="Walk to Arcade"></button><button data-i="2" data-name="Shooting range" style="left:79.8%;top:40.3%" aria-label="Walk to Shooting range"></button><button data-i="3" data-name="Kingyo scooping" style="left:68.4%;top:75.3%" aria-label="Walk to Kingyo scooping"></button><button data-i="4" data-name="Scoreboard" style="left:31.6%;top:75.3%" aria-label="Walk to Scoreboard"></button><button data-i="5" data-name="Fan cinema" style="left:20.2%;top:40.3%" aria-label="Walk to Fan cinema"></button><button data-i="6" data-name="The big top" style="left:50.0%;top:50.0%" aria-label="Walk to The big top"></button><span id="mm-stamps" class="mm-stamps"></span><div class="mm-cloud" id="mm-cloud" role="status" aria-live="polite"><b></b><small></small></div></div><button class="mm-home" id="mm-home" type="button" aria-label="Float back up to the top view"><svg viewBox="0 0 40 74" aria-hidden="true"><path class="str" d="M20 47c-5 6 5 10 0 16s4 8 0 11"/><path class="bal" d="M20 3c10.5 0 17 8.6 17 18.4C37 33 28.6 42 20 43.5 11.4 42 3 33 3 21.4 3 11.6 9.5 3 20 3z"/><path class="knot" d="M16.6 43.2h6.8l-1.8 4h-3.2z"/><ellipse class="hi" cx="12.5" cy="15" rx="3.4" ry="6.2" transform="rotate(-24 12.5 15)"/></svg></button>
+      <div class="mm"><svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="mm-clip"><circle r="48"/></clipPath><pattern id="mm-chk" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#ff8fb8"/><rect width="2" height="2" fill="#c8f1ec"/><rect x="2" y="2" width="2" height="2" fill="#c8f1ec"/></pattern><pattern id="mm-str" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#fff"/><rect width="1.5" height="3" fill="#ff8fb8"/></pattern><pattern id="mm-str2" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="#fff"/><rect width="1.5" height="3" fill="#81D8D0"/></pattern></defs><g clip-path="url(#mm-clip)"><circle r="50" fill="#a5e8cf"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#fff1e6" transform="rotate(-144.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#fff1e6" transform="rotate(-72.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#fff1e6" transform="rotate(0.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#fff1e6" transform="rotate(72.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#fff1e6" transform="rotate(144.0)"/><circle cx="-19.3" cy="38.6" r="2.3" fill="#7fd9b4"/><circle cx="-43.0" cy="-9.9" r="3.5" fill="#7fd9b4"/><circle cx="9.4" cy="41.8" r="2.3" fill="#ffc2d8"/><circle cx="37.4" cy="24.0" r="3.5" fill="#7fd9b4"/><circle cx="-40.4" cy="-15.0" r="2.4" fill="#ffc2d8"/><circle cx="32.4" cy="29.6" r="2.3" fill="#6ccfa6"/><circle cx="-39.1" cy="-18.8" r="3.0" fill="#7fd9b4"/><circle cx="12.4" cy="43.8" r="3.3" fill="#ffc2d8"/><circle cx="-28.1" cy="33.3" r="3.2" fill="#6ccfa6"/><circle cx="-45.9" cy="-7.3" r="2.6" fill="#ffc2d8"/><circle r="38" fill="#fff6ee"/><circle r="30" fill="none" stroke="#ffe3ee" stroke-width=".8"/><circle r="22" fill="none" stroke="#ffe3ee" stroke-width=".8"/><circle r="38" fill="none" stroke="#3fb6ac" stroke-width="1.8"/><line x1="0" y1="0" x2="6.4" y2="-26.2" stroke="#ff8fb8" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="26.9" y2="-2.0" stroke="#ff8fb8" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="10.2" y2="25.0" stroke="#ff8fb8" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="-20.6" y2="17.4" stroke="#ff8fb8" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="-23.0" y2="-14.2" stroke="#ff8fb8" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><rect x="-2.6" y="-1.8" width="5.2" height="3.6" rx="1.2" fill="#81D8D0" stroke="#fff" stroke-width=".8" transform="translate(17.0 -23.5) rotate(-144.0)"/><rect x="-2.6" y="-1.8" width="5.2" height="3.6" rx="1.2" fill="#ff8fb8" stroke="#fff" stroke-width=".8" transform="translate(27.6 9.0) rotate(-72.0)"/><rect x="-2.6" y="-1.8" width="5.2" height="3.6" rx="1.2" fill="#fffaf3" stroke="#fff" stroke-width=".8" transform="translate(0.0 29.0) rotate(0.0)"/><rect x="-2.6" y="-1.8" width="5.2" height="3.6" rx="1.2" fill="#81D8D0" stroke="#fff" stroke-width=".8" transform="translate(-27.6 9.0) rotate(72.0)"/><g class="mm-top"><path d="M0 0L9.00 0.00A9 9 0 0 1 8.11 3.90Z" fill="#fffaf3"/><path d="M0 0L8.11 3.90A9 9 0 0 1 5.61 7.04Z" fill="#ff8fb8"/><path d="M0 0L5.61 7.04A9 9 0 0 1 2.00 8.77Z" fill="#fffaf3"/><path d="M0 0L2.00 8.77A9 9 0 0 1 -2.00 8.77Z" fill="#ff8fb8"/><path d="M0 0L-2.00 8.77A9 9 0 0 1 -5.61 7.04Z" fill="#fffaf3"/><path d="M0 0L-5.61 7.04A9 9 0 0 1 -8.11 3.90Z" fill="#ff8fb8"/><path d="M0 0L-8.11 3.90A9 9 0 0 1 -9.00 0.00Z" fill="#fffaf3"/><path d="M0 0L-9.00 0.00A9 9 0 0 1 -8.11 -3.90Z" fill="#ff8fb8"/><path d="M0 0L-8.11 -3.90A9 9 0 0 1 -5.61 -7.04Z" fill="#fffaf3"/><path d="M0 0L-5.61 -7.04A9 9 0 0 1 -2.00 -8.77Z" fill="#ff8fb8"/><path d="M0 0L-2.00 -8.77A9 9 0 0 1 2.00 -8.77Z" fill="#fffaf3"/><path d="M0 0L2.00 -8.77A9 9 0 0 1 5.61 -7.04Z" fill="#ff8fb8"/><path d="M0 0L5.61 -7.04A9 9 0 0 1 8.11 -3.90Z" fill="#fffaf3"/><path d="M0 0L8.11 -3.90A9 9 0 0 1 9.00 -0.00Z" fill="#ff8fb8"/><circle r="9" fill="none" stroke="#fff" stroke-width="1.2"/><circle r="1.6" fill="#81D8D0"/></g><g class="mm-st" data-st="1" transform="translate(0.0 -31.3)"><g transform="rotate(-180.0)"><rect x="-6.5" y="-4.5" width="13" height="10" rx="2.2" fill="url(#mm-chk)" stroke="#fff" stroke-width="1.2"/><rect x="-6.5" y="-6" width="13" height="2.6" rx="1.3" fill="#81D8D0"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="2" transform="translate(29.8 -9.7)"><g transform="rotate(-108.0)"><rect x="-6.5" y="-4" width="13" height="9" rx="2" fill="#fffaf3" stroke="#fff" stroke-width="1"/><rect x="-7" y="-6.5" width="14" height="4.4" rx="1.6" fill="url(#mm-str)"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="3" transform="translate(18.4 25.3)"><g transform="rotate(-36.0)"><rect x="-6" y="-1" width="12" height="7" rx="2" fill="#3fb6ac" stroke="#fff" stroke-width="1"/><circle cy="-5.2" r="3.6" fill="#7fe0d6" stroke="#fff" stroke-width="1.1"/><circle cx="-1" cy="-5.6" r=".9" fill="#ff7a45"/><circle cx="1.2" cy="-4.6" r=".8" fill="#ffd76a"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="4" transform="translate(-18.4 25.3)"><g transform="rotate(36.0)"><rect x="-5.2" y="-5.2" width="10.4" height="10.4" rx="1.6" transform="rotate(45)" fill="url(#mm-str2)" stroke="#fff" stroke-width="1.1"/><circle r="1.4" fill="#ff8fb8"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="5" transform="translate(-29.8 -9.7)"><g transform="rotate(108.0)"><rect x="-6.5" y="-4" width="13" height="9.5" rx="2" fill="#ffc2d8" stroke="#fff" stroke-width="1.1"/><rect x="-7.5" y="-6.4" width="15" height="3" rx="1.5" fill="#fffaf3" stroke="#ffd76a" stroke-width=".8"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="6"><g transform="translate(6.5 -6.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g id="mm-you" class="sky"><g class="mm-head"><path class="mm-cone" d="M0 0L21 -11A23.7 23.7 0 0 1 21 11Z"/><g class="mm-pup"><ellipse cx="-1.4" cy="-3.6" rx="1.6" ry="2.6" fill="#e9b98f" transform="rotate(-30 -1.4 -3.6)"/><ellipse cx="-1.4" cy="3.6" rx="1.6" ry="2.6" fill="#e9b98f" transform="rotate(30 -1.4 3.6)"/><circle r="4" fill="#fffaf3" stroke="#1f3f45" stroke-width="1"/><circle cx="2.6" r="1.6" fill="#fff" stroke="#1f3f45" stroke-width=".6"/><circle cx="3.6" r=".7" fill="#1f3f45"/></g></g><g class="mm-bal"><path d="M-2.2 4.6h4.4l-.8 2.6h-2.8z" fill="#e9b98f"/><path d="M-2 4.6L-3.6 1M2 4.6L3.6 1" stroke="#1f3f45" stroke-width=".5"/><circle cy="-2" r="5.4" fill="#ff8fb8" stroke="#fff" stroke-width="1"/><path d="M0-7.4C-2.4-4 -2.4 0 0 3.4" fill="none" stroke="#fff" stroke-width=".8"/><circle cx="-1.8" cy="-4" r="1" fill="#fff" opacity=".8"/></g></g></g><circle r="48" fill="none" stroke="#fff" stroke-width="3"/><circle r="49.4" fill="none" stroke="#ffd3e4" stroke-width="1.2" stroke-dasharray="1.5 3" stroke-linecap="round"/></svg><button data-i="1" data-name="Arcade" style="left:50.0%;top:18.7%" aria-label="Walk to Arcade"></button><button data-i="2" data-name="Shooting range" style="left:79.8%;top:40.3%" aria-label="Walk to Shooting range"></button><button data-i="3" data-name="Kingyo scooping" style="left:68.4%;top:75.3%" aria-label="Walk to Kingyo scooping"></button><button data-i="4" data-name="Scoreboard" style="left:31.6%;top:75.3%" aria-label="Walk to Scoreboard"></button><button data-i="5" data-name="Message wall" style="left:20.2%;top:40.3%" aria-label="Walk to Message wall"></button><button data-i="6" data-name="The big top" style="left:50.0%;top:50.0%" aria-label="Walk to The big top"></button><span id="mm-stamps" class="mm-stamps"></span><div class="mm-cloud" id="mm-cloud" role="status" aria-live="polite"><b></b><small></small></div></div><button class="mm-home" id="mm-home" type="button" aria-label="Float back up to the top view"><svg viewBox="0 0 40 74" aria-hidden="true"><path class="str" d="M20 47c-5 6 5 10 0 16s4 8 0 11"/><path class="bal" d="M20 3c10.5 0 17 8.6 17 18.4C37 33 28.6 42 20 43.5 11.4 42 3 33 3 21.4 3 11.6 9.5 3 20 3z"/><path class="knot" d="M16.6 43.2h6.8l-1.8 4h-3.2z"/><ellipse class="hi" cx="12.5" cy="15" rx="3.4" ry="6.2" transform="rotate(-24 12.5 15)"/></svg></button>
     </nav>
   </div>
 </section>
@@ -102,6 +103,7 @@
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z" fill="currentColor"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4M12 14v4M8.5 20.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 9V6.5a3 3 0 016 0V9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="13" r="1.2" fill="currentColor"/></symbol>
 </svg>
 
 <div class="room" id="room-arcade" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="rt-arcade">
@@ -189,25 +191,6 @@
   </div>
 </div>
 
-<div class="room" id="room-cinema" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="rt-cinema">
-  <div class="rbar"><sakuga-button class="leave" variant="secondary">Back to the fair</sakuga-button><button class="sound" type="button" aria-label="Sound on"><svg><use href="#i-sound"/></svg></button></div>
-  <div class="ri booth">
-    <div class="bside">
-      <p class="kick">05 · Fan cinema</p>
-      <h2 id="rt-cinema">Made by chat</h2>
-      <p class="lead">Edits, animations and short films from the community. Pick one from the reel.</p>
-      <div class="submit"><p class="shelf-h">Made something?</p><p class="note">Send it in and it can show here.</p><a class="btn2" id="subvid" target="_blank" rel="noopener">Submit a video</a></div>
-    </div>
-    <div class="bstage">
-      <div class="theatre">
-        <div class="curtain l"></div><div class="curtain r"></div>
-        <a class="screen" id="screen" target="_blank" rel="noopener"></a>
-        <div class="reel" id="reel" role="list"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
 <div class="room" id="room-wrapped" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="rt-wrapped">
   <div class="rbar"><sakuga-button class="leave" variant="secondary">Back to the fair</sakuga-button><button class="sound" type="button" aria-label="Sound on"><svg><use href="#i-sound"/></svg></button></div>
   <div class="ri booth">
@@ -248,7 +231,7 @@
 <div id="wr" role="dialog" aria-modal="true" aria-label="Pup Wrapped"><div id="wbars"></div><button id="wx" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button><div id="wst" class="sl"></div><p class="w-hint">Tap the right side for next, left side for back</p></div>
 <script src="sakuga.js"></script>
 <script>
-// ===== CONFIG: your data. Clips, quotes, stats, videos and Wrapped numbers =====
+// ===== CONFIG: your data. Clips, quotes, stats, the message wall and Wrapped numbers =====
 const CONFIG = {
   wrapped: {
     year: 2026,
@@ -267,65 +250,8 @@ const CONFIG = {
       ['Party Game', 120],
     ],
   },
-  // Video fields: t = title, k = category, e = emoji, h = background hue (degrees), u = URL.
-  videos: [
-    {
-      t: 'Pup vs The Haunted Mansion',
-      by: '@fan_one',
-      k: 'Edit',
-      len: '0:58',
-      e: '👻',
-      h: 280,
-      u: 'https://www.twitch.tv/profoundpup',
-    },
-    {
-      t: 'The Panic Symphony',
-      by: '@fan_two',
-      k: 'Music',
-      len: '2:14',
-      e: '🎻',
-      h: 330,
-      u: 'https://www.twitch.tv/profoundpup',
-    },
-    {
-      t: 'Chair Slip, Reanimated',
-      by: '@fan_three',
-      k: 'Animation',
-      len: '0:32',
-      e: '🪑',
-      h: 20,
-      u: 'https://www.twitch.tv/profoundpup',
-    },
-    {
-      t: 'Best Of Pup: Year One',
-      by: '@fan_four',
-      k: 'Compilation',
-      len: '8:40',
-      e: '🏆',
-      h: 50,
-      u: 'https://www.twitch.tv/profoundpup',
-    },
-    {
-      t: 'Goldfish Heist',
-      by: '@fan_five',
-      k: 'Short film',
-      len: '3:05',
-      e: '🐟',
-      h: 180,
-      u: 'https://www.twitch.tv/profoundpup',
-    },
-    {
-      t: 'Pup Plays Pupland',
-      by: '@fan_six',
-      k: 'Gameplay',
-      len: '1:20',
-      e: '🎪',
-      h: 310,
-      u: 'https://www.twitch.tv/profoundpup',
-    },
-  ],
   channel: 'profoundpup',
-  submitUrl: 'https://www.twitch.tv/profoundpup',
+  messagesApi: '/api', // the message wall API (server/index.js)
   newDays: 14,
   // Rarity codes: N = Common, R = Rare, SR = Super rare, SSR = Legendary.
   tiers: { SSR: 5000, SR: 1000, R: 200 },

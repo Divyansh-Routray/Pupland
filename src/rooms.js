@@ -420,26 +420,6 @@ const Board = (() => {
   return { open, step() {}, draw() {}, leave() {} };
 })();
 
-// ════════════════ 05 · fan cinema ════════════════
-const Cinema = (() => {
-  const ICON = { Edit: 'i-edit', Music: 'i-music', Animation: 'i-anim', Compilation: 'i-stack', 'Short film': 'i-clap', Gameplay: 'i-game' };
-  const V = CONFIG.videos, screen = $('#screen'), reel = $('#reel'); let sel = 0;
-  reel.innerHTML = V.map((v, i) => `<button type="button" role="listitem" data-i="${i}" style="--h:${v.h}" aria-label="${v.t} by ${v.by}"><span class="r-art"><svg><use href="#${ICON[v.k] || 'i-clap'}"/></svg></span><span>${v.t}</span></button>`).join('');
-  function pick(i, sound = true) {
-    sel = (i + V.length) % V.length; const v = V[sel];
-    screen.style.setProperty('--h', v.h); screen.href = v.u; screen.setAttribute('aria-label', `Watch ${v.t} by ${v.by}`);
-    screen.innerHTML = `<svg class="s-icon"><use href="#${ICON[v.k] || 'i-clap'}"/></svg><div class="s-info"><p class="s-k">${v.k} · ${v.len}</p><p class="s-t">${v.t}</p><p class="s-by">by ${v.by}</p></div><span class="s-play"><svg><use href="#i-play"/></svg></span>`;
-    screen.classList.remove('swap'); void screen.offsetWidth; screen.classList.add('swap');
-    $$('button', reel).forEach((b, k) => b.setAttribute('aria-current', String(k === sel)));
-    if (sound) SND.play('flip');
-  }
-  reel.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); });
-  reel.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); pick(sel + (e.key === 'ArrowRight' ? 1 : -1)); reel.children[sel].focus(); } });
-  pick(0, false);
-  $('#subvid').href = CONFIG.submitUrl || `https://www.twitch.tv/${CONFIG.channel}`;
-  return { open() {}, step() {}, draw() {}, leave() {} };
-})();
-
 // ════════════════ 06 · Pup Wrapped ════════════════
 const Wrapped = (() => {
   const Wd = CONFIG.wrapped, wr = $('#wr'), st = $('#wst'), DUR = 5.5;
@@ -490,7 +470,7 @@ const Wrapped = (() => {
 })();
 
 // ── one loop for the canvases, running only for the room that is open ──
-const ROOMS = { arcade: Claw, range: Range, quotes: Pond, stats: Board, cinema: Cinema, wrapped: Wrapped };
+const ROOMS = { arcade: Claw, range: Range, quotes: Pond, stats: Board, wrapped: Wrapped };
 window.onRoom = (id) => { current = id; ROOMS[id]?.open(); SND.play('pop', 0.8); };
 window.onRoomLeave = (id) => { ROOMS[id]?.leave(); PZ.close(); current = null; };
 let lastT = performance.now();

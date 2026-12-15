@@ -3,6 +3,8 @@
 Open `index.html` in a browser, or upload that one file to any static host (Netlify, Vercel,
 GitHub Pages, Cloudflare Pages). Everything is inside it: the 3D fair, the games, the effects.
 The only outside requests are Google Fonts (Bricolage Grotesque, JetBrains Mono, Press Start 2P).
+The Message wall is the exception: it needs the small Node server in `server/` and a MongoDB
+connection so messages and media can be shared. See [Running the message wall](#running-the-message-wall).
 
 ## How the page works
 - The fair is a small 3D scene built in code with three.js. There is no picture of a carnival
@@ -12,7 +14,7 @@ The only outside requests are Google Fonts (Bricolage Grotesque, JetBrains Mono,
   When you stop scrolling between two stalls, the camera glides on to the next stall in the
   direction you were going, so every flick ends on a stall. Phones keep their own touch scrolling. The first screen is
   the fair seen from straight above. Scrolling cranes the camera down to the arcade, then walks
-  round the plaza: Arcade, Shooting range, Kingyo scooping, Scoreboard, Fan cinema, The big top.
+  round the plaza: Arcade, Shooting range, Kingyo scooping, Scoreboard, Message wall, The big top.
 - Each stop rests for a moment and shows a card with an Enter button. You can also click the
   stall itself, or keep scrolling to the next one.
 - The minimap in the corner is a tiny drawing of the fair. From above you are a balloon; on the
@@ -44,15 +46,21 @@ prize card, with tiers named Common, Rare, Super rare and Legendary.
   decides the quote tier. The quote card has a copy button.
 - Scoreboard: the panic counter rolls up like an odometer; the practice panic button only counts on
   your own screen.
-- Fan cinema: a big screen and a reel to pick from; the screen links to the video.
+- Message wall: a full page at `messages.html` (the fair stall opens it). Write a note with the
+  little formatting bar (bold, italic, underline, colour, font, size, alignment), attach
+  gif/png/jpg/webp/webm/mp4 files, and pin it up. Set `WALL_PASSWORD` to seal the shared board
+  behind one password; posting stays open. Messages fill top to bottom, then columns go right to
+  left.
 - Pup Wrapped: a ticket opens the story; tap through, tear open the card pack, screenshot the poster.
 - Sound: small effects made in the browser, no audio files. The speaker button in each room mutes
   them, and the choice is remembered.
 
 ## Where to edit
-- Your data (clips, quotes, stats, videos, Wrapped numbers, `submitUrl` for the cinema's Submit button):
+- Your data (clips, quotes, stats, Wrapped numbers and `messagesApi`):
   search `const CONFIG=` in `index.html`.
   The scoreboard sign on the tent reads the panic number from there too.
+- The Message wall page: `messages.html`, `src/wall.js`, the shared styles in `styles/style.css`,
+  and the API in `server/index.js`.
 - The fair itself: `src/fair.js` (readable source). Stall names and lines are in `STALLS`, stall
   shapes in `builders`, camera stops in `buildKeys()`, how long each stop rests is `HOLD`.
   How long the whole walk takes is `#tour { height: 820vh }` in the page styles.
@@ -63,6 +71,27 @@ prize card, with tiers named Common, Rare, Super rare and Legendary.
 
 - The rooms: `src/rooms.js` is the readable copy of the room code that sits right after CONFIG in
   `index.html`. If you change one, paste it over the other.
+
+## Running the message wall
+The wall needs the included Node server. Media is stored in MongoDB too, so no extra file host is
+needed.
+
+```sh
+npm install
+MONGODB_URI="mongodb+srv://USER:PASS@cluster.example/pupland" npm start
+```
+
+- `MONGODB_URI` is your MongoDB connection string (Atlas or your own server), including the
+  database name you want, for example `mongodb://127.0.0.1:27017/pupbase`.
+- `MONGODB_DB` can override that database name; `PORT` defaults to `3000`.
+- `WALL_PASSWORD` is optional. When set, the whole wall stays sealed until someone enters it.
+- Without `MONGODB_URI` the server still runs for a demo, but messages stay in memory and vanish
+  when it stops.
+- The server serves the whole fair at `http://localhost:3000`, so open that instead of the
+  `index.html` file when you want the Message wall to work.
+- Messages go in the `messages` collection and media in `media`. Rich text is stored as a small
+  structured document, never raw HTML. Uploaded files are limited to 10 MB each, 6 files and 24 MB
+  per message.
 
 ## Credits
 three.js (MIT). Lenis by darkroom.engineering (MIT). sakuga-vfx by finktheartist (MIT). Design pass follows unslop by Damir

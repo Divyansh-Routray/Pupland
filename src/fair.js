@@ -34,7 +34,7 @@ export const STALLS = [
   { id: 'range', name: 'Shooting range', verb: 'Step up to the range', line: 'Ten shots at gliding ducks. More hits, rarer clip.' },
   { id: 'quotes', name: 'Kingyo scooping', verb: 'Pick up a poi', line: 'Scoop a goldfish with a paper poi. Its colour picks the quote you get.' },
   { id: 'stats', name: 'Scoreboard', verb: 'Read the scoreboard', line: 'Panics, deaths, rage quits and hours, counted up from the streams.' },
-  { id: 'cinema', name: 'Fan cinema', verb: 'Take a seat', line: 'Edits, animations and short films made by chat.' },
+  { id: 'cinema', name: 'Message wall', verb: 'Leave a message', line: 'Notes, doodles and little clips from chat, pinned up for Pup.' },
   { id: 'wrapped', name: 'The big top', verb: 'Open Pup Wrapped', line: 'The year on stream as a story you tap through, with a card pack at the end.' },
 ];
 const RING = 15, FACE = 13.2, BIG = 4.2; // stall ring radius, stall facade radius, big top radius
@@ -250,12 +250,12 @@ const builders = {
     g.add(at(box(4.1, 1.5, 0.2, M.ink), 0, 3.45, 2.2)); g.add(at(signPlane(board, 3.9, 1.35), 0, 3.45, 2.31));
     g.add(at(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.5, 6), M.glowP), 0, 6.15, -0.6));
   },
-  cinema(g) { // a picture house with a bulb-lit marquee and posters
+  cinema(g) { // a notice board with a bulb-lit marquee and posters
     g.add(at(box(5.4, 4.2, 4, lam(COL.plum)), 0, 2.1, -0.4));
     g.add(at(box(5.6, 0.25, 4.2, lam(COL.pink)), 0, 4.3, -0.4));
     g.add(at(box(2, 2.4, 0.1, M.dark), 0, 1.2, 1.6));
     g.add(at(box(5.8, 1.2, 1, M.pink), 0, 3.3, 1.9));
-    g.add(at(signPlane(sign('Fan cinema', { bg: COL.cream, fg: COL.ink, edge: COL.pinkD, size: 116, sub: 'Now showing  ·  Chair slip, reanimated', bulbs: true, h: 300 }), 5.4, 1.15), 0, 3.3, 2.41));
+    g.add(at(signPlane(sign('Message wall', { bg: COL.cream, fg: COL.ink, edge: COL.pinkD, size: 116, sub: 'Notes for Pup  ·  from chat', bulbs: true, h: 300 }), 5.4, 1.15), 0, 3.3, 2.41));
     const poster = (a, b, t1, t2, art) => tex(256, 384, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, a); gr.addColorStop(1, b); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = COL.ink; c.font = `600 30px ${FONT}`; c.textAlign = 'center'; c.fillText(t1, w / 2, h - 62); c.fillText(t2, w / 2, h - 28); art(c, w / 2, h * 0.4); });
     const ghost = (c, x, y) => { c.fillStyle = COL.cream; c.beginPath(); c.arc(x, y - 10, 56, Math.PI, 0); c.lineTo(x + 56, y + 60); for (let i = 0; i < 4; i++) c.quadraticCurveTo(x + 42 - i * 28, y + 40, x + 28 - i * 28, y + 60); c.closePath(); c.fill(); c.fillStyle = COL.ink; [-20, 20].forEach((d) => { c.beginPath(); c.ellipse(x + d, y - 10, 8, 12, 0, 0, TAU); c.fill(); }); };
     const notes = (c, x, y) => { c.fillStyle = COL.ink; c.strokeStyle = COL.ink; c.lineWidth = 8; [[-34, 30], [30, 10]].forEach(([dx, dy]) => { c.beginPath(); c.ellipse(x + dx, y + dy, 22, 16, -0.4, 0, TAU); c.fill(); c.beginPath(); c.moveTo(x + dx + 18, y + dy - 4); c.lineTo(x + dx + 18, y + dy - 90); c.stroke(); }); c.lineWidth = 14; c.beginPath(); c.moveTo(x - 16, y - 64); c.lineTo(x + 48, y - 84); c.stroke(); };
@@ -656,7 +656,9 @@ function openRoom() {
   setTimeout(() => p.querySelector('.leave')?.focus?.({ preventScroll: true }), 500);
 }
 function enter(id, from) {
-  if (room || trans || lift) return; room = id; pendingStamp = id; lenis?.stop(); document.body.classList.add('in-room');
+  if (room || trans || lift) return;
+  if (id === 'cinema') { pendingStamp = id; applyStamp(); window.location.href = 'messages.html'; return; } // the message wall is a full page
+  room = id; pendingStamp = id; lenis?.stop(); document.body.classList.add('in-room');
   const door = doorOf(id), fwd = door.clone().sub(camera.position).setY(0).normalize(), [sx, sy] = toScreen(door);
   dash = { door, fwd, sx, sy };
   trans = { dir: 1, t0: performance.now(), dur: reduce ? 1 : 1150, opened: false };
