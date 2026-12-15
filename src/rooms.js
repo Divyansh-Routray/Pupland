@@ -268,9 +268,8 @@ const Range = (() => {
     bits = bits.filter((b) => (b.l -= dt) > 0); bits.forEach((b) => { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += (b.txt ? -30 : 500) * dt; b.r += b.w * dt; });
   }
   function draw() {
-    // back wall with polka dots
+    // back wall
     g.fillStyle = '#0f172a'; g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgba(255,255,255,.15)'; for (let y = 90; y < H; y += 30) for (let x = (y / 30 % 2) * 15; x < W; x += 30) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
     // rails
     RAILS.forEach((y) => { g.fillStyle = '#f472b6'; g.fillRect(0, y + 8, W, 14); g.fillStyle = '#fb7185'; g.fillRect(0, y + 20, W, 4); });
     ducks.forEach(duck);
