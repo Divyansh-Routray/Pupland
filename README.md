@@ -78,7 +78,10 @@ needed.
 
 ```sh
 npm install
-MONGODB_URI="mongodb+srv://USER:PASS@cluster.example/pupland" npm start
+# Run a mongo container or have it point to another mongo endpoint. 27017 is default mongo port
+podman run --name pup-dev -p 27017:27017 -d mongo:9.0
+# PORT means run the node server on port 3000. Mongo is on 27017. 
+PORT=3000 MONGODB_URI='mongodb://127.0.0.1:27017/pupbase' WALL_PASSWORD='insert_pass_here' npm start
 ```
 
 - `MONGODB_URI` is your MongoDB connection string (Atlas or your own server), including the
