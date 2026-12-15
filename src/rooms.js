@@ -268,9 +268,8 @@ const Range = (() => {
     bits = bits.filter((b) => (b.l -= dt) > 0); bits.forEach((b) => { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += (b.txt ? -30 : 500) * dt; b.r += b.w * dt; });
   }
   function draw() {
-    // back wall with polka dots
+    // back wall
     g.fillStyle = '#0f172a'; g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgba(255,255,255,.15)'; for (let y = 90; y < H; y += 30) for (let x = (y / 30 % 2) * 15; x < W; x += 30) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
     // rails
     RAILS.forEach((y) => { g.fillStyle = '#f472b6'; g.fillRect(0, y + 8, W, 14); g.fillStyle = '#fb7185'; g.fillRect(0, y + 20, W, 4); });
     ducks.forEach(duck);
@@ -303,23 +302,29 @@ const Range = (() => {
 // ════════════════ 03 · kingyo scooping ════════════════
 const Pond = (() => {
   const W = 800, H = 460, cv = $('#fs'), over = $('#fso'), msg = $('#fsmsg'), castB = $('#cast'), poisEl = $('#pois'), paperEl = $('#paper');
-  let g = crisp(cv, W, H), T = 0, live = false, hp = 3, used = 0, tx = 400, ty = 250, px = 400, py = 250, dip = 0, rip = [], drops = [], caught = null, inside = false;
+  let g = crisp(cv, W, H), T = 0, live = false, hp = 3, tx = 400, ty = 250, px = 400, py = 250, dip = 0, rip = [], drops = [], caught = null, inside = false;
   const CX = 400, CY = 262, RX = 330, RY = 160;
   const KR = ['N', 'N', 'N', 'N', 'N', 'N', 'R', 'R', 'SR', 'SSR'], KC = { N: ['#fb7185', '#f472b6'], R: ['#f8fafc', '#e2e8f0'], SR: ['#0f172a', '#1e293b'], SSR: ['#fbbf24', '#fde047'] }, FLEE = { N: 1.3, R: 1.5, SR: 1.8, SSR: 2.3 };
-  const DK = () => new Date().toDateString();
-  try { const sv = JSON.parse(localStorage.getItem('pupScoop') || '{}'); if (sv.d === DK()) used = sv.u || 0; } catch (e) {}
-  const save = () => { try { localStorage.setItem('pupScoop', JSON.stringify({ d: DK(), u: used })); } catch (e) {} };
-  const left = () => 3 - used;
+  // CONFIG.quotes is either the old tier map or the flat [{ quote, created, game }] list.
+  const pickQuote = (r) => {
+    const Q = CONFIG.quotes;
+    if (Array.isArray(Q)) {
+      if (!Q.length) return '“A quiet pond.”';
+      const it = Q[Math.floor(Math.random() * Q.length)];
+      return typeof it === 'string' ? it : (it.quote || '“A quiet pond.”');
+    }
+    const pool = (Q && (Q[r] || Q.N)) || [];
+    return pool[Math.floor(Math.random() * pool.length)] || '“A quiet pond.”';
+  };
   const spawn = (r) => ({ r, x: CX + (Math.random() - 0.5) * 420, y: CY + (Math.random() - 0.5) * 180, a: Math.random() * 6.28, v: 36 + Math.random() * 28, s: 0 });
   let fish = KR.map(spawn);
   function ui() {
-    poisEl.innerHTML = [0, 1, 2].map((i) => `<i class="${i < used ? 'used' : ''}"></i>`).join('');
+    poisEl.innerHTML = '';
     paperEl.innerHTML = 'Paper ' + [0, 1, 2].map((i) => `<i class="${i >= hp ? 'torn' : ''}"></i>`).join(''); paperEl.classList.toggle('off', !live);
-    castB.disabled = left() <= 0; castB.textContent = left() <= 0 ? 'Back tomorrow' : used ? 'New poi' : 'Pick up a poi';
-    if (left() <= 0 && !live) msg.textContent = 'That was today’s last poi. The pool opens again tomorrow.';
+    castB.disabled = false; castB.textContent = live ? 'Scooping…' : 'Pick up a poi';
   }
   ui();
-  function cast() { if (live || left() <= 0) return; live = true; hp = 3; over.classList.add('hide'); ui(); SND.play('press'); }
+  function cast() { if (live) return; live = true; hp = 3; over.classList.add('hide'); ui(); SND.play('press'); }
   castB.addEventListener('click', cast);
   function fishDraw(f) {
     const c = KC[f.r], w = Math.sin(T * 9 + f.x * 0.05) * 0.4;
@@ -373,15 +378,15 @@ const Pond = (() => {
     dip = 0.4; rip.push({ x: px, y: py, l: 0.6 });
     let bi = -1, bd = 46; fish.forEach((f, i) => { if (f === caught) return; const d = Math.hypot(f.x - px, f.y - py); if (d < (f.r === 'SSR' ? 40 : 46) && d < bd) { bd = d; bi = i; } });
     if (bi >= 0) {
-      const f = fish[bi]; caught = f; f.k = 0; live = false; used++; save(); SND.play('splash'); later(120, () => SND.play('pop', 1.3));
+      const f = fish[bi]; caught = f; f.k = 0; live = false; SND.play('splash'); later(120, () => SND.play('pop', 1.3));
       for (let i = 0; i < 14; i++) drops.push({ x: f.x, y: f.y, vx: (Math.random() - 0.5) * 300, vy: -150 - Math.random() * 250, l: 0.7 });
       if (!reduce) { burst(e.pageX, e.pageY, { r: 40 }); }
-      ui(); msg.textContent = left() > 0 ? 'Fancy another scoop?' : 'That was today’s last poi. The pool opens again tomorrow.';
-      const r = f.r, q = CONFIG.quotes[r][Math.floor(Math.random() * CONFIG.quotes[r].length)];
-      later(800, () => { over.classList.remove('hide'); addToShelf('quote', { t: q.replace(/^[“"]|[”"]$/g, ''), r }); PZ.show({ tier: r, quote: q, again: () => { if (left() > 0) cast(); } }); });
+      ui(); msg.textContent = 'Fancy another scoop?';
+      const r = f.r, q = pickQuote(r);
+      later(800, () => { over.classList.remove('hide'); addToShelf('quote', { t: q.replace(/^[“"]|[”"]$/g, ''), r }); PZ.show({ tier: r, quote: q, again: () => cast() }); });
     } else {
       hp--; SND.play('tear'); ring(e.pageX, e.pageY, { rx: 26, ry: 9 }); ui();
-      if (hp <= 0) { live = false; used++; save(); SND.play('fail'); ui(); msg.textContent = left() > 0 ? 'The paper tore. So close.' : 'The paper tore, and that was today’s last poi.'; over.classList.remove('hide'); }
+      if (hp <= 0) { live = false; SND.play('fail'); ui(); msg.textContent = 'The paper tore. So close.'; over.classList.remove('hide'); }
     }
   });
   return { step, draw, open() { g = crisp(cv, W, H); ui(); if (!live) over.classList.remove('hide'); }, leave() {} };

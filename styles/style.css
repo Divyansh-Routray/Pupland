@@ -551,3 +551,35 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
 .board-page .wall-empty{columns:1}
 @media (max-width:960px){.board-layout{grid-template-columns:1fr}.board-compose{position:static}}
 @media (max-width:600px){.board-main{padding:88px 14px 60px}.board-page .wall-list{columns:1}}
+/* ===== readability pass: no dotted backdrops, clearer text in every stall ===== */
+/* flat gradients instead of the dotted wallpaper */
+.room{background:var(--rb,linear-gradient(160deg,#0f172a,#1e293b))}
+.sl-a{background:linear-gradient(160deg,#f472b6,#fff1e0)}
+.sl-b{background:linear-gradient(160deg,#dff7f4,#e8f2ff)}
+.sl-c{background:linear-gradient(160deg,#efe6ff,#f472b6)}
+.sl-d{background:linear-gradient(160deg,#fff6d6,#f472b6)}
+.pack{background:conic-gradient(from 20deg,#22d3ee,#f472b6,#fbbf24,#c084fc,#22d3ee)}
+.cb{background:linear-gradient(160deg,#f472b6,#c084fc)}
+
+/* text: lift the dim greys and the dark pink on dark surfaces */
+.room .kick{color:#fbcfe8;background:rgba(244,114,182,.16);box-shadow:inset 0 0 0 1px rgba(244,114,182,.38)}
+.room .lead,.bside .lead{color:#cbd5e1;line-height:27px}
+#intro .sub,.stop .line{color:#cbd5e1}
+.note{color:#cbd5e1}
+.how li{line-height:24px;color:#f1f5f9}
+.how li::before{color:#0f172a}
+.paper,.score,.mine{color:#cbd5e1}
+.prizes .empty{color:#cbd5e1}
+.chip small{color:#cbd5e1}
+.g-over{background:rgba(15,23,42,.88)}
+.pz-tier{color:#0f172a}
+
+/* Wrapped slides: readable text on the plain gradients */
+.w-p{color:#cbd5e1}
+.w-hint{color:rgba(255,255,255,.72)}
+.w-k{color:var(--pink)}
+.w-top em{color:var(--pink)}
+.w-ic{color:var(--pink)}
+.w-mom svg{color:var(--pink)}
+.cf p,.ps small{color:#cbd5e1}
+.cf .ct{color:#0f172a}
