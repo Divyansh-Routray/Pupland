@@ -11,12 +11,12 @@
   'use strict';
   const rows = CONFIG.stats.map((r) => ({ ...r })), subs = new Set(), find = (k) => rows.find((r) => r.id === k || (r.counter && r.counter === k));
   const known = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
-  const put = (k, v) => { const r = find(k), n = v === null || v === '' ? NaN : +v; if (!r || !known(n) || r.value === n) return null; r.value = n; return r.id; };
+  const put = (k, v) => { const r = find(k), n = v === null || v === '' ? NaN : +v; if (!r || !known(n) || r.value === n) return null; r.value = n; delete r.show; return r.id; };
   const tell = (ids) => { ids = ids.filter(Boolean); if (ids.length) subs.forEach((f) => f(ids)); };
   const P = window.PupStats = {
     all: () => rows, get: (id) => find(id)?.value ?? null, known: (id) => known(find(id)?.value),
-    board: () => rows.filter((r) => r.on !== 'stream'), stream: () => rows.filter((r) => r.on === 'stream'),
-    text: (r) => (known(r.value) ? r.value.toLocaleString('en') : '–'),
+    front: () => rows.filter((r) => r.front), board: () => rows.filter((r) => r.on !== 'stream'), stream: () => rows.filter((r) => r.on === 'stream'),
+    text: (r) => (known(r.value) ? r.show || r.value.toLocaleString('en') : '–'),
     on(f) { subs.add(f); return () => subs.delete(f); },
     set(id, v) { tell([put(id, v)]); }, add(id, n = 1) { tell([put(id, (P.get(id) ?? 0) + n)]); },
     load(o) { if (!o) return; if (Array.isArray(o)) { o.forEach(P.load); return; } if (o.data?.counter) o = o.data; if (o.counter) { tell([put(o.counter, o.value)]); return; } tell(Object.entries(o).map(([k, v]) => put(k, v))); },

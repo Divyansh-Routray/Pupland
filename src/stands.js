@@ -14,6 +14,9 @@ function choices(box, list, pick) {
 }
 const shelfAdd = (box, cv, label) => { box.querySelector('.empty')?.remove(); const f = document.createElement('figure'), c = document.createElement('canvas'); c.width = c.height = 144; const k = 144 / Math.max(cv.width, cv.height); c.getContext('2d').drawImage(cv, (144 - cv.width * k) / 2, (144 - cv.height * k) / 2, cv.width * k, cv.height * k); const t = document.createElement('figcaption'); t.textContent = label; f.append(c, t); box.prepend(f); while (box.children.length > 6) box.lastChild.remove(); };
 
+const got = (g) => (g.fresh ? 'New in your collection' : `You have made ${g.n} of these`), small = (cv, w = 180) => { const c = document.createElement('canvas'); c.width = c.height = w; const k = w / Math.max(cv.width, cv.height); c.getContext('2d').drawImage(cv, (w - cv.width * k) / 2, (w - cv.height * k) / 2, cv.width * k, cv.height * k); return c; };
+const SUG_ID = ['bubblegum', 'tiffany', 'black', 'split'], CO_ID = ['pink', 'tiffany', 'black', 'bone', 'blood'];
+
 // ════════════════ candy floss ════════════════
 // There is no start button to get stuck on: touching the bowl starts the machine. The floss is really drawn
 // from thousands of fine strands laid down as you circle, so what you see is how you spun.
@@ -43,7 +46,7 @@ const Floss = (() => {
     else if (st.slow > st.fast && st.slow > st.good * 0.8) [t, n, p] = ['Sugar brick', 'Brick', 'Too slow, so it set into a dense little lump. Good for throwing.'];
     else if (st.fast > st.good * 0.8) [t, n, p] = ['Scene hair', 'Scene hair', 'Way too fast. Strands everywhere, zero regrets.'];
     else [t, n, p] = ['Lopsided fluff', 'Fluff', 'Nearly there. Hold the needle in the pink a bit longer.'];
-    $('h3', out).textContent = t; $('p', out).textContent = p; shelfAdd($('#fl-made'), F, n); SND.play('win', q > 0.72 ? 'SSR' : 'R'); setTimeout(() => { if (st.ph === 'done') { out.hidden = false; glints(cv, q > 0.72 ? 12 : 5); } }, reduce ? 0 : 750);
+    $('h3', out).textContent = t; $('p', out).textContent = p; shelfAdd($('#fl-made'), F, n); $('.o-got', out).textContent = got(window.PupMe.add('floss', SUG_ID[SUG.indexOf(sugar)] + '.' + { Tangle: 'tangle', Perfect: 'perfect', Brick: 'brick', 'Scene hair': 'scene', Fluff: 'fluff' }[n])); SND.play('win', q > 0.72 ? 'SSR' : 'R'); setTimeout(() => { if (st.ph === 'done') { out.hidden = false; glints(cv, q > 0.72 ? 12 : 5); } }, reduce ? 0 : 750);
   }
   $('button', out).addEventListener('click', () => { reset(); SND.play('press'); cv.focus({ preventScroll: true }); });
   // the pointer is the stick: only its angle round the bowl and its distance from the middle matter
@@ -85,7 +88,15 @@ const Floss = (() => {
     const s = Math.abs(st.speed), a = A(s); g.strokeStyle = '#f3edef'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * (R - 10), y + Math.sin(a) * (R - 10)); g.stroke(); g.fillStyle = '#f3edef'; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.font = '700 17px Barlow, sans-serif'; g.fillStyle = '#f3edef'; g.textAlign = 'right'; g.fillText('Slow', x - R - 24, y + 6); g.textAlign = 'left'; g.fillText('Fast', x + R + 24, y + 6);
     if (st.ph !== 'done') { g.fillStyle = '#0d0a11'; g.beginPath(); g.roundRect(30, 548, 180, 30, 5); g.fill(); g.fillStyle = `rgb(${sugar.c[1]})`; g.fillRect(36, 554, 168 * clamp(st.left / SUGAR), 18); g.fillStyle = '#f3edef'; g.textAlign = 'left'; g.fillText('Sugar left', 32, 540); }
   }
-  return { step, draw, open() { g = crisp(cv, W, H); if (st.ph === 'done') reset(); out.hidden = true; }, leave() { st.held = false; keys = 0; if (st.ph === 'spin') reset(); }, get state() { return st; } };
+  // a picture for the collection: spin a small one off screen in the same way, then put everything back
+  const KINDS = { perfect: ['good', 'Perfect cloud'], brick: ['slow', 'Sugar brick'], scene: ['fast', 'Scene hair'], fluff: ['good', 'Lopsided fluff'], tangle: ['fast', 'The tangle'] };
+  function thumb(id) {
+    const [a, b] = id.split('.'), i = SUG_ID.indexOf(a), k = KINDS[b]; if (i < 0 || !k) return null; const keepS = sugar, keepT = st, held = document.createElement('canvas'); held.width = held.height = 640; held.getContext('2d').drawImage(F, 0, 0);
+    sugar = SUG[i]; st = fresh(); fg.clearRect(0, 0, 640, 640); for (let n = 1; n <= 12; n++) { st.mass = n / 12 * (b === 'fluff' ? 0.62 : b === 'brick' ? 0.6 : 0.95); strands(k[0] === 'slow' ? 110 : 150, b === 'tangle' && n % 3 === 0 ? 'slow' : k[0]); }
+    const c = document.createElement('canvas'); c.width = c.height = 400; const q = c.getContext('2d'); q.translate(-120, -80); if (b === 'fluff') { q.translate(320, 300); q.rotate(0.3); q.scale(1.1, 0.86); q.translate(-320, -300); } q.fillStyle = '#f3edef'; q.beginPath(); q.moveTo(314, 320); q.lineTo(326, 320); q.lineTo(322, 480); q.lineTo(318, 480); q.fill(); q.drawImage(F, 0, 0);
+    fg.clearRect(0, 0, 640, 640); fg.drawImage(held, 0, 0); sugar = keepS; st = keepT; return { canvas: small(c), name: `${k[1]}, ${SUG[i].t.toLowerCase()}` };
+  }
+  return { thumb, step, draw, open() { g = crisp(cv, W, H); if (st.ph === 'done') reset(); out.hidden = true; }, leave() { st.held = false; keys = 0; if (st.ph === 'spin') reset(); }, get state() { return st; } };
 })();
 
 // ════════════════ balloons ════════════════
@@ -121,8 +132,8 @@ const Balloon = (() => {
   }
   function pop() { b.ph = 'popped'; SND.play('shot'); for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, v = 160 + Math.random() * 420; b.bits.push({ x: BX, y: NY - 170, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, r: Math.random() * 6, w: (Math.random() - 0.5) * 16, s: 6 + Math.random() * 16 }); } show('It popped', 'Too much, too fast. Same.', false); if (!reduce) { const c = fx.at(cv, BX / W, 0.5); fx.burst(c.x, c.y, { r: 80 }); } }
   function finish() { b.ph = 'tied'; const c = document.createElement('canvas'); c.width = c.height = 300; const q = c.getContext('2d'); q.translate(150, 145); const L = b.long, S = b.sag; body(q, 92, L, S);
-    const [t, p, n] = L > 0.45 ? ['Long boi', 'You rushed it, so it stretched. Everyone will ask about it.', 'Long boi'] : S > 0.45 ? ['Sad balloon', 'Too slow, so it never quite filled out. It is doing its best.', 'Sad'] : b.good >= 7 ? ['Perfect float', 'Steady hands. Tied, printed and ready to go.', 'Perfect'] : ['Decent balloon', 'A bit uneven, but it floats.', 'Decent']; b.verdict = t; shelfAdd($('#bl-made'), c, n); SND.play('win', t === 'Perfect float' ? 'SSR' : 'R'); show(t, p, true); }
-  function show(t, p, can) { $('h3', out).textContent = t; $('p', out).textContent = p; goB.hidden = !can; setTimeout(() => { if (b.ph === 'tied' || b.ph === 'popped') { out.hidden = false; if (can) glints(cv, 7); } }, reduce ? 0 : 700); }
+    const [t, p, n] = L > 0.45 ? ['Long boi', 'You rushed it, so it stretched. Everyone will ask about it.', 'Long boi'] : S > 0.45 ? ['Sad balloon', 'Too slow, so it never quite filled out. It is doing its best.', 'Sad'] : b.good >= 7 ? ['Perfect float', 'Steady hands. Tied, printed and ready to go.', 'Perfect'] : ['Decent balloon', 'A bit uneven, but it floats.', 'Decent']; b.verdict = t; shelfAdd($('#bl-made'), c, n); $('.o-got', out).textContent = got(window.PupMe.add('balloon', shape.id + '.' + CO_ID[CO.indexOf(colr)] + '.' + { 'Long boi': 'long', Sad: 'sad', Perfect: 'perfect', Decent: 'decent' }[n])); SND.play('win', t === 'Perfect float' ? 'SSR' : 'R'); show(t, p, true); }
+  function show(t, p, can) { $('h3', out).textContent = t; $('p', out).textContent = p; goB.hidden = !can; if (!can) $('.o-got', out).textContent = ''; setTimeout(() => { if (b.ph === 'tied' || b.ph === 'popped') { out.hidden = false; if (can) glints(cv, 7); } }, reduce ? 0 : 700); }
   goB.addEventListener('click', () => { if (b.ph !== 'tied') return; b.ph = 'gone'; out.hidden = true; SND.play('lift'); window.fairBalloon?.(colr.css, shape.id === 'heart' ? 'heart' : 'round'); setTimeout(() => { if (b.ph === 'gone') reset(); }, 2600); }); againB.addEventListener('click', () => { reset(); SND.play('press'); });
   cv.addEventListener('pointerdown', (e) => { e.preventDefault(); cv.focus({ preventScroll: true }); pump(); }); cv.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) pump(); } });
   function step(dt) { T += dt; armV += (-arm * 130 - armV * 15) * dt; arm = clamp(arm + armV * dt, -0.05, 1); b.show += (b.air - b.show) * Math.min(1, dt * 7); b.wob = Math.max(0, b.wob - dt * 2.2); b.p *= Math.exp(-LEAK * dt); if (b.ph === 'pump') b.strain = Math.max(0, b.strain - dt * 0.12);
@@ -160,7 +171,9 @@ const Balloon = (() => {
     if (f > 0.03) { g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 6; i++) { const u = (T * (0.25 + i * 0.05) + i * 0.17) % 1; g.beginPath(); g.arc(x + 7 + (i * 11 % 18), y0 + h - u * h * f, 2 + i % 3, 0, 7); g.fill(); } } g.restore();
     g.strokeStyle = 'rgba(243,237,239,.6)'; g.lineWidth = 2; for (let i = 1; i < NEED; i++) { const y = y0 + h - i / NEED * h; g.beginPath(); g.moveTo(x + 40, y); g.lineTo(x + 47, y); g.stroke(); } g.fillStyle = '#f3edef'; g.font = '700 19px Barlow, sans-serif'; g.textAlign = 'center'; g.fillText('Air', x + 15, y0 + h + 30); g.globalAlpha = 1;
   }
-  return { step, draw, open() { g = crisp(cv, W, H); out.hidden = !(b.ph === 'tied' || b.ph === 'popped'); }, leave() { if (b.ph !== 'tied') reset(); }, get state() { return b; } };
+  const WAYS = { perfect: [0, 0, 'Perfect'], decent: [0.2, 0.12, 'Decent'], long: [0.85, 0, 'Long'], sad: [0, 0.8, 'Sad'] };
+  function thumb(id) { const [a, c, w] = id.split('.'), sh = SH.find((x) => x.id === a), ci = CO_ID.indexOf(c), k = WAYS[w]; if (!sh || ci < 0 || !k) return null; const s0 = shape, c0 = colr, cv2 = document.createElement('canvas'); cv2.width = cv2.height = 300; const q = cv2.getContext('2d'); shape = sh; colr = CO[ci]; q.translate(150, 145); body(q, 88, k[0], k[1]); shape = s0; colr = c0; return { canvas: small(cv2), name: `${k[2]} ${CO[ci].t.toLowerCase()} ${sh.t.toLowerCase()}` }; }
+  return { thumb, step, draw, open() { g = crisp(cv, W, H); out.hidden = !(b.ph === 'tied' || b.ph === 'popped'); }, leave() { if (b.ph !== 'tied') reset(); }, get state() { return b; } };
 })();
 
 Object.assign(window.PUP_ROOMS, { floss: Floss, balloon: Balloon });
