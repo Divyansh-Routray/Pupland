@@ -10,17 +10,20 @@ The clip player needs a web address (localhost is fine) and does not work from a
 - It rests at every stall. If you stop between two, it settles on the nearer one, or carries on if you had clearly set off.
 - The minimap bottom right shows where you are. Click a stall to walk there; entering one stamps it. The balloon tied to
   the map, the logo and the Home key float you back up to the opening view.
-- The sky follows a clock (`FAIR_UTC_OFFSET` in `src/fair.js`): lights and fireworks after dark. Try `setFairHour(21)` in
+- The sky follows a clock (`FAIR_UTC_OFFSET` in `src/fair/world.js`): lamps come on after dark. Try `setFairHour(21)` in
   the console, `setFairHour(null)` to go back.
 
 ## Where things are
-- `index.html`: the page, and `CONFIG` with clips, quotes, stats, videos and Wrapped numbers.
-- `src/fair.js`: the fair. Stalls are in `STALLS` (`at` is the place on the ring), shapes in `builders`, camera stops in
-  `buildKeys()`, rest length is `HOLD`. The length of the walk is `#tour{height}` in the styles.
+The page loads four files: `index.html`, `build/style.css`, `build/app.js` and `build/fair.js`. **`build/` is made from `src/` and `styles/`,
+so never edit it by hand, and always commit and upload it together with the page.** After any change run `npm run build`
+(or `bash scripts/build.sh`; it installs what it needs the first time).
+
+- `src/data.js`: `CONFIG`, with the clips, quotes, stats, videos and Wrapped numbers.
+- `src/fair.js`: camera stops, scrolling, minimap, going in and out of stalls. `src/fair/core.js`: colours, materials and shapes.
+  `src/fair/stalls.js`: every stall and its lanterns. `src/fair/world.js`: ground, trees, wheel, sky, stray pets. `src/fair/pets.js`: Gatsby and Tony.
+- `src/app.js`: starts everything that is not 3D.
 - `src/rooms.js`: arcade, range, goldfish, scoreboard, cinema, Wrapped. `src/stands.js`: balloon pump and candy floss.
 - `src/stats.js`: every number on the scoreboard.
-- After editing `src/fair.js`, run `bash scripts/recompile_threejs.sh`.
-
 - `src/account.js`: login, the collection, and which quote or clip comes next. `src/clips.js`: the Twitch clip player.
   `src/wall.js`: message wall. `src/pets.js`: petting and treats.
 
@@ -31,7 +34,7 @@ The clip player needs a web address (localhost is fine) and does not work from a
   The calls it would make are in `src/account.js`, `src/wall.js` and `src/pets.js`.
 
 ## Scoreboard numbers
-Edit `CONFIG.stats`. `value: null` shows a dash, and `front: true` also puts a line on the board outside. The numbers are Nightbot and StreamElements
+Edit `CONFIG.stats` in `src/data.js`, then build. `value: null` shows a dash, and `front: true` also puts a line on the board outside. The numbers are Nightbot and StreamElements
 counters copied from chat (`!panic`, `!bork` and so on), so they stand still until someone updates them or sets `statsUrl`. `CONFIG.rivals` is the `!lords` list. Both boards, outside and inside, update the moment a number changes.
 
 **Going live later.** Set `CONFIG.statsUrl` to an address that returns JSON such as

@@ -85,18 +85,7 @@ body.in-room #intro,body.in-room .stop,body.in-room #ringmap{opacity:0!important
 .mm-stamps::before{content:"";width:10px;height:10px;background:var(--gold);clip-path:polygon(50% 0,63% 34%,100% 38%,72% 62%,80% 100%,50% 80%,20% 100%,28% 62%,0 38%,37% 34%)}
 .mm-stamps.pop{animation:capPop .5s cubic-bezier(.34,1.56,.64,1)}
 @keyframes capPop{40%{transform:scale(1.25)}}
-/* the cotton-candy cloud: pops out to the left of the map, level with the stall you hover */
-/* the cotton cloud: its body is painted on a little canvas in SakugaFX's cloud style, the words sit on top */
-.mm-cloud{position:absolute;right:12px;top:var(--cy,50%);z-index:10;display:grid;justify-items:center;gap:3px;padding:16px 20px 13px;white-space:nowrap;pointer-events:none;
-  background:var(--surface);box-shadow:var(--soft);border-radius:16px;
-  opacity:0;transform:translateY(-50%) scale(.3);transform-origin:0% 50%;transition:opacity .14s var(--ease),transform .18s var(--ease),top .3s cubic-bezier(.34,1.4,.64,1)}
-.mm-cloud.on{opacity:1;transform:translateY(-50%) scale(1);transition:opacity .16s var(--ease),transform .5s cubic-bezier(.34,1.7,.64,1),top .3s cubic-bezier(.34,1.4,.64,1)}
-.mm-cloud canvas{position:absolute;left:-22px;top:-20px;width:calc(100% + 66px);height:calc(100% + 40px);z-index:0}
-.mm-cloud b,.mm-cloud small{position:relative;z-index:1}
-.mm-cloud b{font:700 18px/1.2 var(--display);color:var(--t1);text-shadow:0 0 5px rgba(0,0,0,.8),0 2px 3px rgba(0,0,0,.5);letter-spacing:0.5px}
-.mm-cloud small{display:none;align-items:center;gap:4px;font:700 11px/1 var(--ui);color:#ffd08a}
-.mm-cloud small.on{display:inline-flex}
-.mm-cloud small::before{content:"";width:9px;height:9px;background:var(--gold);clip-path:polygon(50% 0,63% 34%,100% 38%,72% 62%,80% 100%,50% 80%,20% 100%,28% 62%,0 38%,37% 34%)}
+/* the name of the stall you point at, on a plain label beside the map */
 .mm.party{animation:mmParty .9s cubic-bezier(.34,1.56,.64,1)}
 @keyframes mmParty{30%{transform:scale(1.18) rotate(-8deg)}60%{transform:scale(1.1) rotate(6deg)}}
 @media (prefers-reduced-motion:reduce){.mm-top,.mm-bal{animation:none}}
@@ -108,7 +97,7 @@ body.in-room #intro,body.in-room .stop,body.in-room #ringmap{opacity:0!important
 
 /* rooms: open over the darkened fair */
 /* rooms open as an iris from the stall's door (clip-path animated in fair.js) */
-.room{display:none;padding:88px 24px 80px;z-index:6;opacity:1;transition:none;clip-path:circle(0px at 50% 50%);
+.room{display:none;padding:88px 24px 80px;z-index:6;opacity:0;transition:none;
   background:radial-gradient(rgba(248,250,252,.75) 2.5px,transparent 3px) 0 0/26px 26px,var(--rb,linear-gradient(160deg,#0d0a11,#1b1621))}
 .room.on{display:block}
 .room>.ri{max-width:880px;animation:none}
@@ -155,7 +144,6 @@ sakuga-button[variant=secondary]{--sk-card:#1b1621;--sk-ink:#f3edef}
   .mm{--mm:96px}
   .mm button{width:18px;height:18px;margin:-9px 0 0 -9px}
   .mm-stamps{bottom:-9px;min-width:44px;padding:4px 7px;font-size:11px}
-  .mm-cloud{right:calc(100% + 20px);padding:10px 14px 9px}.mm-cloud b{font-size:15px}
   .mm-stamps{width:46px;height:22px;font-size:11px;left:-8px;top:-6px}
   .room{padding:72px 16px 64px}
 }
@@ -546,7 +534,6 @@ sakuga-button:not([variant=secondary]){--sk-card:#ff5c9f;--sk-pri:#ff5c9f;--sk-i
 .stop{border-radius:10px;background:rgba(13,10,17,.92);width:min(372px,calc(100vw - 64px));box-shadow:none}.stop .acts{gap:8px 4px;flex-wrap:nowrap}.stop .ghost{white-space:nowrap;padding:0 12px}.stop h2{font:800 58px/.86 var(--display);margin:0 0 12px}.stop .line{font:500 17px/1.45 var(--ui);color:var(--t2);margin:0 0 20px}
 .ghost,button.ghost{border-radius:6px;font:700 16px/1 var(--ui);color:var(--t1)}
 .mm{box-shadow:0 0 0 3px #0d0a11,0 12px 30px rgba(0,0,0,.5);background:#0d0a11}.mm-stamps{border-radius:6px;background:#0d0a11;box-shadow:0 0 0 2px var(--pink);font-family:var(--ui)}.mm button{width:22px;height:22px;margin:-11px 0 0 -11px}
-.mm-cloud b{font:800 24px/1 var(--display);color:#0d0a11;text-shadow:none;letter-spacing:0}.mm-cloud small{color:#c9206b}
 /* rooms */
 .room::before{content:"";display:block;height:16px;background:var(--belt)}
 .room .leave{pointer-events:auto}.rbar>.sound{pointer-events:auto}
@@ -569,8 +556,7 @@ sakuga-button:not([variant=secondary]){--sk-card:#ff5c9f;--sk-pri:#ff5c9f;--sk-i
 .end{overflow:clip}
 .b-tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 /* the map's name cloud: small, and beside the map so it never hides it or runs off the screen */
-.mm-cloud{right:calc(100% + 30px);padding:13px 15px 9px;gap:2px}.mm-cloud b{font-size:17px}.mm-cloud small{font-size:10px}.mm-cloud canvas{left:-22px;top:-20px}
-@media (max-width:760px){.mm-cloud{right:calc(100% + 26px);padding:10px 12px 7px}.mm-cloud b{font-size:15px}}
+@media (max-width:760px){}
 
 /* ===== account, collection, message wall and the pets ===== */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -610,3 +596,8 @@ sakuga-button:not([variant=secondary]){--sk-card:#ff5c9f;--sk-pri:#ff5c9f;--sk-i
 .me-in{gap:0}.yd-count b{margin:0!important}
 .pz-load{margin:0;color:var(--t2);font:600 16px/1 var(--ui)}
 .b-riv{display:flex;flex-wrap:wrap;gap:14px 40px;margin:24px 0 0;padding:20px 0 0;border-top:2px solid var(--raised)}.b-riv .b-lab{flex:0 0 100%;margin:0}.b-riv>div{flex:1 1 240px}.b-riv h3{margin:0 0 10px;font:700 16px/1.2 var(--ui);color:var(--pink)}.b-riv div+div h3{color:var(--cyan)}.b-riv ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}.b-riv li{padding:7px 12px;border-radius:6px;background:var(--surface);font:600 15px/1.2 var(--ui);color:var(--t1)}
+.mm-tag{position:absolute;right:calc(100% + 18px);top:50%;z-index:10;display:flex;align-items:baseline;gap:8px;padding:9px 14px 10px;border-radius:8px;background:#0d0a11;border:2px solid var(--pink);white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(-50%);transition:opacity .14s,visibility 0s .14s}
+.mm-tag.on{opacity:1;visibility:visible;transition:opacity .14s}.mm-tag b{font:800 22px/1 var(--display);color:var(--t1)}.mm-tag small{font:700 13px/1 var(--ui);color:var(--gold)}.mm-tag small:empty{display:none}
+#fair{opacity:0;transition:opacity .7s ease-out}body.ready #fair{opacity:1}#stage{background:linear-gradient(#0a0714,#21163a 38%,#4b2350 72%,#23433f)}
+.stop{padding:22px;width:min(346px,calc(100vw - 64px))}.stop h2{font-size:50px}.stop .acts{gap:2px;flex-wrap:nowrap}.stop .acts .ghost{padding:0 9px}.stop,#ringmap{contain:layout}
+@media (max-width:760px){.stop{width:auto}.stop h2{font-size:42px}.mm-tag{right:calc(100% + 12px);padding:7px 11px 8px}.mm-tag b{font-size:18px}}
