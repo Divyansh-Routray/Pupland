@@ -102,35 +102,36 @@ const toLocal = (canvas, e, w) => { const b = canvas.getBoundingClientRect(); re
 const shelf = { clip: [], quote: [] };
 function addToShelf(kind, item) {
   shelf[kind].unshift(item); shelf[kind] = shelf[kind].slice(0, 5);
+  const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   $$(`[data-shelf="${kind}"]`).forEach((box) => {
     box.innerHTML = shelf[kind].map((it) => kind === 'clip'
-      ? `<a class="chip t-${it.r}" href="${it.u}" target="_blank" rel="noopener"><i></i><span>${it.t}</span><small>${TIER[it.r]}</small></a>`
-      : `<div class="chip t-${it.r}"><i></i><span>${it.t}</span><small>${TIER[it.r]}</small></div>`).join('');
+      ? `<a class="chip t-${it.r}" href="${it.u}" target="_blank" rel="noopener"><i></i><span>${esc(it.t)}</span><small>${TIER[it.r]}</small></a>`
+      : `<div class="chip t-${it.r}"><i></i><span>${esc(it.t)}</span><small>${TIER[it.r]}</small></div>`).join('');
   });
 }
 
 // ── the prize reveal, shared by every game ──
 const PZ = (() => {
   const el = $('#prize'), card = $('#pz-card'), pc = $('#pz-plush'), pg = pc.getContext('2d'), dots = $('#pz-dots'), tapT = $('#pz-tap'), go = $('#pz-go');
-  let again = null, last = null, need = 0, taps = 0, tier = 'N', kind = 0, busy = false;
+  let again = null, last = null, onReveal = null, need = 0, taps = 0, tier = 'N', kind = 0, busy = false;
   const drawPlush = (squash = 0) => { pg.setTransform(1, 0, 0, 1, 0, 0); pg.clearRect(0, 0, 360, 360); pg.setTransform(1, 0, 0, 1, 0, 0); plush(pg, kind, 180, 176, 0, 3); };
   function show(o) {
     last = document.activeElement; again = o.again; tier = o.tier; busy = false;
     el.className = 'prize on t-' + tier; el.setAttribute('aria-hidden', 'false'); el.style.setProperty('--tc', TCOL[tier]);
     card.classList.toggle('quote', !!o.quote);
     $('#pz-tier').textContent = TIER[tier];
-    const art = $('#pz-art'); art.innerHTML = '';
+    const art = $('#pz-art'), got = o.got, tag = got ? `<span class="new">${got.fresh ? 'New in your collection' : 'You have this ×' + got.n}</span>` : ''; window.PupClip.stop(); art.innerHTML = ''; card.classList.toggle('clip', !!o.clip); onReveal = null;
     if (o.quote) {
       art.innerHTML = '<span class="q">“</span>';
-      $('#pz-title').textContent = o.quote.replace(/^[“"]|[”"]$/g, '');
-      $('#pz-meta').textContent = 'Said live on stream';
+      $('#pz-title').textContent = o.quote.quote;
+      $('#pz-meta').textContent = [o.quote.game && o.quote.game !== '-' && 'During ' + o.quote.game, o.quote.created && 'added ' + o.quote.created].filter(Boolean).join(', '); $('#pz-meta').insertAdjacentHTML('beforeend', tag);
       go.removeAttribute('href'); go.setAttribute('role', 'button'); go.tabIndex = 0; go.textContent = 'Copy quote';
-      go.onclick = (e) => { e.preventDefault(); const txt = `${o.quote} — Profoundpup`; (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => { go.textContent = 'Copied'; SND.play('coin'); }).catch(() => { go.textContent = 'Copy failed'; }); };
+      go.onclick = (e) => { e.preventDefault(); const txt = o.quote.quote; (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => { go.textContent = 'Copied'; SND.play('coin'); }).catch(() => { go.textContent = 'Copy failed'; }); };
     } else {
-      if (o.plush !== undefined) art.append(plushCanvas(o.plush)); else art.innerHTML = '<svg width="56" height="56" style="color:#0d0a11"><use href="#i-play"/></svg>';
+      art.innerHTML = '<p class="pz-load">Loading the clip…</p>'; const mine = onReveal = () => later(850, () => { if (onReveal === mine && el.classList.contains('shown')) window.PupClip.play(art, o.clip); }); // plays right here, once the card has flipped: Twitch will not autoplay a player that is hidden
       $('#pz-title').textContent = o.clip.t;
-      $('#pz-meta').innerHTML = `${o.clip.v.toLocaleString('en')} views · ${fmtDate(o.clip.d)}${isNew(o.clip) ? '<span class="new">New</span>' : ''}`;
-      go.href = o.clip.u; go.removeAttribute('role'); go.textContent = 'Watch the clip'; go.onclick = null;
+      $('#pz-meta').innerHTML = `${o.clip.v.toLocaleString('en')} views · ${fmtDate(o.clip.d)}${tag}`;
+      go.href = o.clip.u; go.removeAttribute('role'); go.textContent = 'Open on Twitch'; go.onclick = null;
     }
     if (o.plush !== undefined && !reduce) startOpen(o.plush); else reveal();
   }
@@ -151,12 +152,12 @@ const PZ = (() => {
   $('#pz-open').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tap(); } });
   $('#pz-open').tabIndex = 0; $('#pz-open').setAttribute('role', 'button'); $('#pz-open').setAttribute('aria-label', 'Tap the plush to open it');
   function reveal() {
-    el.classList.remove('opening'); el.classList.add('shown'); if (tier === 'SR' || tier === 'SSR') el.classList.add('rays');
+    el.classList.remove('opening'); el.classList.add('shown'); onReveal?.(); if (tier === 'SR' || tier === 'SSR') el.classList.add('rays');
     SND.play('win', tier);
     later(260, () => { const c = at(card, 0.5, 0.3); burst(c.x, c.y, { r: 80 }); ring(c.x, c.y + c.h * 0.5, { rx: c.w * 0.55, ry: 26 }); const n = { N: 3, R: 6, SR: 9, SSR: 14 }[tier]; for (let i = 0; i < n; i++) later(i * 70, () => kira(c.x + (Math.random() - 0.5) * c.w * 1.4, c.y + (Math.random() - 0.4) * c.h * 1.3, { r: 10 + Math.random() * 8 })); if (tier === 'SSR') lines(c.x, c.y, { n: 14, len: 160 }); });
     setTimeout(() => go.focus(), 400);
   }
-  function close() { if (!el.classList.contains('on')) return; el.className = 'prize'; el.setAttribute('aria-hidden', 'true'); last?.focus?.(); }
+  function close() { if (!el.classList.contains('on')) return; window.PupClip.stop(); onReveal = null; el.className = 'prize'; el.setAttribute('aria-hidden', 'true'); last?.focus?.(); }
   $('#pz-x').addEventListener('click', close);
   $('#pz-again').addEventListener('click', () => { close(); SND.play('press'); again?.(); });
   el.addEventListener('click', (e) => { if (e.target === el && el.classList.contains('shown')) close(); });
@@ -165,8 +166,9 @@ const PZ = (() => {
 })();
 
 const rollTier = () => { const r = Math.random(); return r < 0.03 ? 'SSR' : r < 0.15 ? 'SR' : r < 0.4 ? 'R' : 'N'; };
-function pickClip(t) { let pool = CONFIG.clips.filter((c) => tierOf(c.v) === t); if (!pool.length) pool = CONFIG.clips; const w = pool.map((c) => (isNew(c) ? 3 : 1)), tot = w.reduce((a, b) => a + b); let x = Math.random() * tot, k = 0; while ((x -= w[k]) > 0) k++; return pool[k]; }
-function winClip(t, extra = {}) { const clip = pickClip(t); addToShelf('clip', { t: clip.t, r: t }); PZ.show({ tier: t, clip, ...extra }); }
+// a clip of that rarity they have not won yet, newer ones a little likelier
+function pickClip(t) { const all = [...window.PupMe.clips.values()], pool = all.filter((c) => tierOf(c.v) === t); return window.PupMe.draw('clip', pool.length ? pool : all, (c) => (isNew(c) ? 3 : 1)); }
+function winClip(t, extra = {}) { const clip = pickClip(t), got = window.PupMe.add('clip', clip.id); addToShelf('clip', { t: clip.t, r: t, u: clip.u }); PZ.show({ tier: t, clip, got, ...extra }); }
 
 // ════════════════ 01 · the claw machine ════════════════
 const Claw = (() => {
@@ -192,6 +194,7 @@ const Claw = (() => {
     else if (C.ph === 'aimback') { C.open = Math.min(1, C.open + dt * 3); if (C.open >= 1) { C.ph = 'aim'; dropB.disabled = false; } }
     else if (C.ph === 'carry') { C.x -= 260 * dt; C.tx = C.x; if (C.x <= CHUTE) { C.x = CHUTE; C.ph = 'release'; C.hv = 0; } }
     else if (C.ph === 'release') { C.open = Math.min(1, C.open + dt * 4); C.hv += 1300 * dt; C.hy += C.hv * dt; if (C.hy >= 560) { C.ph = 'won'; SND.play('drop'); cab.classList.remove('bump'); void cab.offsetWidth; cab.classList.add('bump'); const k = pile[C.held].k; const c = at(glass, CHUTE / W, 0.9); puff(c.x, c.y, { n: 4, size: 12 }); later(450, () => winClip(rollTier(), { plush: k, again: reset })); } }
+    else if (C.ph === 'won') { if (PZ.open) C.seen = true; else if (C.seen) { C.seen = false; reset(); } } // however the prize was closed, the machine is ready again
     if (C.held >= 0 && (C.ph === 'rise' || C.ph === 'carry')) { C.hx = C.x; C.hy = RAIL + C.y + 70; }
     pile.forEach((p) => { if (p.born && p.s < 1) p.s = Math.min(1, p.s + dt * 3); });
   }
@@ -332,17 +335,7 @@ const Pond = (() => {
   let g = crisp(cv, W, H), T = 0, live = false, hp = 3, tx = 400, ty = 250, px = 400, py = 250, dip = 0, rip = [], drops = [], caught = null, inside = false;
   const CX = 400, CY = 262, RX = 330, RY = 160;
   const KR = ['N', 'N', 'N', 'N', 'N', 'N', 'R', 'R', 'SR', 'SSR'], KC = { N: ['#ff4766', '#ff5c9f'], R: ['#f3edef', '#e2e8f0'], SR: ['#0d0a11', '#1b1621'], SSR: ['#ffd08a', '#ffe3b3'] }, FLEE = { N: 1.3, R: 1.5, SR: 1.8, SSR: 2.3 };
-  // CONFIG.quotes is either the old tier map or the flat [{ quote, created, game }] list.
-  const pickQuote = (r) => {
-    const Q = CONFIG.quotes;
-    if (Array.isArray(Q)) {
-      if (!Q.length) return '“A quiet pond.”';
-      const it = Q[Math.floor(Math.random() * Q.length)];
-      return typeof it === 'string' ? it : (it.quote || '“A quiet pond.”');
-    }
-    const pool = (Q && (Q[r] || Q.N)) || [];
-    return pool[Math.floor(Math.random() * pool.length)] || '“A quiet pond.”';
-  };
+  const pickQuote = () => window.PupMe.draw('quote', [...window.PupMe.quotes.values()]); // never one they have already, until they have them all
   const spawn = (r) => ({ r, x: CX + (Math.random() - 0.5) * 420, y: CY + (Math.random() - 0.5) * 180, a: Math.random() * 6.28, v: 36 + Math.random() * 28, s: 0 });
   let fish = KR.map(spawn);
   function ui() {
@@ -409,8 +402,8 @@ const Pond = (() => {
       for (let i = 0; i < 14; i++) drops.push({ x: f.x, y: f.y, vx: (Math.random() - 0.5) * 300, vy: -150 - Math.random() * 250, l: 0.7 });
       if (!reduce) { burst(e.pageX, e.pageY, { r: 40 }); }
       ui(); msg.textContent = 'Fancy another scoop?';
-      const r = f.r, q = pickQuote(r);
-      later(800, () => { over.classList.remove('hide'); addToShelf('quote', { t: q.replace(/^[“"]|[”"]$/g, ''), r }); PZ.show({ tier: r, quote: q, again: () => cast() }); });
+      const r = f.r, q = pickQuote();
+      later(800, () => { over.classList.remove('hide'); addToShelf('quote', { t: q.quote, r }); PZ.show({ tier: r, quote: q, got: window.PupMe.add('quote', q.id), again: () => cast() }); });
     } else {
       hp--; SND.play('tear'); ring(e.pageX, e.pageY, { rx: 26, ry: 9 }); ui();
       if (hp <= 0) { live = false; SND.play('fail'); ui(); msg.textContent = 'The paper tore. So close.'; over.classList.remove('hide'); }
@@ -431,8 +424,10 @@ const Board = (() => {
   const rest = P.board().slice(1), mk = (h) => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstElementChild; };
   rest.forEach((s) => { const t = mk(`<div class="tile"><svg><use href="#${s.icon || 'i-bolt'}"/></svg><b data-k="${s.id}"></b><span></span><small></small></div>`); $('span', t).textContent = s.label; $('#tiles').append(t); });
   const num = (s) => { const b = $(`#tiles b[data-k="${s.id}"]`), ok = P.known(s.id); b.textContent = P.text(s); b.classList.toggle('none', !ok); b.parentNode.querySelector('small').textContent = ok ? s.note || '' : 'Not counted yet'; return b; };
+  for (const [k, l] of Object.entries(CONFIG.rivals || {})) { if (!l.length) continue; const d = mk('<div><h3></h3><ul></ul></div>'); $('h3', d).textContent = k; l.forEach((n) => { const li = document.createElement('li'); li.textContent = n; $('ul', d).append(li); }); $('#b-riv').append(d); }
+  if ($('#b-riv').children.length) $('#b-riv').prepend(mk('<p class="b-lab">Her Marvel Rivals heroes</p>')); else $('#b-riv').remove();
   const extra = () => { const box = $('#b-stream'); box.textContent = ''; P.stream().filter((s) => P.known(s.id)).forEach((s) => { const e = document.createElement('span'), b = document.createElement('b'); b.textContent = P.text(s); e.append(b, s.label); box.append(e); }); const h = P.get('hours'), p = P.get('panic'); $('#note-panic').textContent = h && p ? `One panic every ${(h / p).toFixed(1)} hours live` : ''; };
-  $('.b-lab').textContent = P.board()[0].label; buildOdo(P.get('panic') || 0); rest.forEach(num); extra();
+  $('.b-hero .b-lab').textContent = P.board()[0].label; buildOdo(P.get('panic') || 0); rest.forEach(num); extra();
   const count = (el, to) => { const t0 = performance.now(); (function f(n) { const k = Math.min(1, Math.max(0, (n - t0) / 1400)); el.textContent = text(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); };
   let isOpen = false; function open() { isOpen = true; zero(); requestAnimationFrame(() => requestAnimationFrame(() => { roll(P.get('panic') || 0); if (!reduce) SND.play('roll'); })); rest.forEach((s) => { const b = num(s); if (P.known(s.id) && !reduce) count(b, s.value); }); }
   // a number changed somewhere (live counter, statsUrl, console): roll it over on the spot

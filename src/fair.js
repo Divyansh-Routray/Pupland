@@ -25,7 +25,7 @@ const COL = {
 // ── stalls (order = tour order) ────────────────────────────────────────────
 // `at` is the place on the ring, in fifths of a turn: whole numbers are the original five, halves are the gaps between them
 export const STALLS = [
-  { id: 'arcade', at: 0 }, { id: 'balloon', at: 0.5 }, { id: 'range', at: 1 }, { id: 'floss', at: 1.5 }, { id: 'quotes', at: 2 }, { id: 'stats', at: 3 }, { id: 'cinema', at: 4 },
+  { id: 'arcade', at: 0 }, { id: 'balloon', at: 0.5 }, { id: 'range', at: 1 }, { id: 'floss', at: 1.5 }, { id: 'quotes', at: 2 }, { id: 'stats', at: 3 }, { id: 'pets', at: 3.5 }, { id: 'cinema', at: 4 },
   { id: 'wrapped' }, // the big top, in the middle: always last
 ];
 const ST = (id) => STALLS.find((s) => s.id === id), RINGED = STALLS.slice(0, -1);
@@ -119,10 +119,14 @@ const halo = tex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32
   const greens = ['#24544f', '#2f6b64', '#3f8f88', '#c9206b', '#3a2440'].map((c) => new THREE.Color(c));
   const rnd = (s) => { const x = Math.sin(s * 999.13) * 43758.5453; return x - Math.floor(x); };
   let k = 0;
-  for (let i = 0; i < N; i++) {
-    const a = rnd(i + 1) * TAU, r = 28 + rnd(i + 7) * 40, s = 0.8 + rnd(i + 3) * 0.7, x = Math.cos(a) * r, z = Math.sin(a) * r, col = greens[i % 7 === 0 ? 3 : i % 5];
+  // every tree keeps its distance from the others, from the ferris wheel and from the paths, so nothing grows through anything
+  const spots = [], wheelAt = dir(ang(0.5)).multiplyScalar(27.8), clear = (x, z, s) => Math.hypot(x - wheelAt.x, z - wheelAt.z) > 9.5 + s * 1.8 && ![0, 1, 2, 3, 4].some((q) => { const d = dir(ang(q) + TAU / 10); return x * d.x + z * d.z > 0 && Math.abs(x * d.z - z * d.x) < 2.6 + s * 1.8; }) && spots.every((o) => Math.hypot(x - o.x, z - o.z) > (s + o.s) * 2.1 + 0.8);
+  for (let t = 0; t < 4000 && spots.length < N; t++) { const a = rnd(t + 1) * TAU, r = 28 + rnd(t + 0.37) * 42, s = 0.8 + rnd(t + 0.71) * 0.7, x = Math.cos(a) * r, z = Math.sin(a) * r; if (clear(x, z, s)) spots.push({ x, z, s }); }
+  trees.count = spots.length * 3; trunks.count = spots.length;
+  for (let i = 0; i < spots.length; i++) {
+    const { x, z, s } = spots[i], col = greens[i % 7 === 0 ? 3 : i % 5];
     [[0, 2.4, 0, 1.3], [-0.7, 1.9, 0.3, 0.95], [0.75, 2.0, -0.2, 1.0]].forEach(([dx, dy, dz, rr]) => { m4.compose(new THREE.Vector3(x + dx * s, dy * s + 0.6, z + dz * s), new THREE.Quaternion(), new THREE.Vector3(rr * s, rr * s * 0.92, rr * s)); trees.setMatrixAt(k, m4); trees.setColorAt(k++, col); });
-    m4.compose(new THREE.Vector3(x, 0.6 * s, z), new THREE.Quaternion(), new THREE.Vector3(s, 1.2 * s, s)); trunks.setMatrixAt(i, m4);
+    m4.compose(new THREE.Vector3(x, 0.8 * s + 0.35, z), new THREE.Quaternion(), new THREE.Vector3(s, 1.6 * s + 0.7, s)); trunks.setMatrixAt(i, m4);
   }
   trees.castShadow = true; scene.add(trees, trunks);
 }
@@ -196,7 +200,51 @@ function stand(g, a, b, name, edge) {
   g.add(at(box(3.9, 1.06, 0.14, lam(edge)), 0, 4.02, 1.5)); g.add(at(signPlane(sign(name, { edge, size: 165 }), 3.8, 0.95), 0, 4.02, 1.58));
   for (let i = 0; i <= 12; i++) addBulb(g.localToWorld(new THREE.Vector3(-2.75 + i * 5.5 / 12, 2.56, 1.95)), i);
 }
+// a few parts for the pets and their yard: many small coloured shapes merged into one mesh
+const vec = (x, y, z) => new THREE.Vector3(x, y, z), solidM = lam(0xffffff, { vertexColors: true }), glowM = new THREE.MeshBasicMaterial({ vertexColors: true });
+const G = {
+  box: (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl: (a, b, h, n = 20) => new THREE.CylinderGeometry(a, b, h, n), ball: (r, n = 16) => new THREE.SphereGeometry(r, n, Math.max(6, Math.round(n * 0.7))),
+  cone: (r, h, n = 20) => new THREE.ConeGeometry(r, h, n), tor: (r, t, n = 32, arc = TAU) => new THREE.TorusGeometry(r, t, 8, n, arc),
+  tube: (pts, r, n = 20) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => vec(...p))), n, r, 8),
+};
+const heartShape = (s = 1) => { const h = new THREE.Shape(); h.moveTo(0, -0.95 * s); h.bezierCurveTo(-1.5 * s, 0.1 * s, -0.85 * s, 1.05 * s, 0, 0.42 * s); h.bezierCurveTo(0.85 * s, 1.05 * s, 1.5 * s, 0.1 * s, 0, -0.95 * s); return h; };
+const _c = new THREE.Color();
+function paintGeo(g, color) { const n = g.attributes.position.count, a = new Float32Array(n * 3); if (typeof color === 'function') { const p = g.attributes.position; for (let i = 0; i < n; i++) { _c.set(color(p.getX(i), p.getY(i), p.getZ(i))); a.set([_c.r, _c.g, _c.b], i * 3); } } else { _c.set(color); for (let i = 0; i < n; i++) a.set([_c.r, _c.g, _c.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
+class Batch {
+  constructor() { this.s = []; this.g = []; }
+  add(list, geo, color, x = 0, y = 0, z = 0, r = [0, 0, 0], s = [1, 1, 1]) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.deleteAttribute('uv'); paintGeo(g, color);
+    g.applyMatrix4(new THREE.Matrix4().compose(vec(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), vec(...(typeof s === 'number' ? [s, s, s] : s)))); list.push(g); return this;
+  }
+  solid(...a) { return this.add(this.s, ...a); } glow(...a) { return this.add(this.g, ...a); }
+  into(group, cast = true) {
+    if (this.s.length) { const m = new THREE.Mesh(mergeGeometries(this.s), solidM); m.castShadow = cast; m.receiveShadow = true; m.userData.ink = true; group.add(m); }
+    if (this.g.length) { const m = new THREE.Mesh(mergeGeometries(this.g), glowM); m.userData.noInk = true; group.add(m); }
+    return group;
+  }
+}
 const builders = {
+  pets(o) { // a fenced yard for Gatsby and Tony, with the message wall standing at the back
+    const g = new THREE.Group(), b = new Batch(); g.scale.setScalar(0.8); g.userData.dyn = true; o.add(g);
+    b.solid(G.cyl(4.6, 4.7, 0.14, 56), '#33524b', 0, 0.07, 0); b.solid(G.cyl(2.5, 2.5, 0.04, 40), COL.ink, 0, 0.17, 0.9); b.solid(new THREE.RingGeometry(2.1, 2.35, 40), COL.pink, 0, 0.195, 0.9, [-Math.PI / 2, 0, 0]);
+    for (let i = 0; i < 34; i++) { const a = Math.PI / 2 + 0.62 + i / 33 * (TAU - 1.24), x = Math.cos(a) * 4.5, z = Math.sin(a) * 4.5; b.solid(G.box(0.2, 0.8, 0.07), i % 2 ? COL.cream : COL.ink, x, 0.5, z, [0, Math.PI / 2 - a, 0]); b.solid(new THREE.ConeGeometry(0.14, 0.16, 4), i % 2 ? COL.cream : COL.ink, x, 0.98, z, [0, Math.PI / 4 + Math.PI / 2 - a, 0]); }
+    // Gatsby's house
+    b.solid(G.box(1.9, 1.3, 1.5), COL.pinkD, -3.0, 0.8, -1.3); [-1, 1].forEach((s) => b.solid(G.box(1.45, 0.12, 1.9), COL.ink, -3.0 + s * 0.52, 1.82, -1.25, [0, 0, -s * 0.75])); const ds = new THREE.Shape(); ds.moveTo(-0.46, 0); ds.lineTo(-0.46, 0.5); ds.absarc(0, 0.5, 0.46, Math.PI, 0, true); ds.lineTo(0.46, 0); b.solid(new THREE.ShapeGeometry(ds), COL.ink, -3.0, 0.16, -0.54);
+    // Tony's tower
+    b.solid(G.cyl(0.8, 0.85, 0.2, 28), COL.ink, 3.0, 0.24, -1.4); b.solid(G.cyl(0.16, 0.16, 1.5, 14), '#c7a98a', 3.0, 1.0, -1.4); b.solid(G.cyl(0.68, 0.68, 0.16, 28), COL.cyan, 3.0, 1.8, -1.4); b.solid(G.cyl(0.01, 0.01, 0.5, 4), COL.cream, 2.5, 1.5, -1.2); b.solid(G.ball(0.11, 10), COL.pink, 2.5, 1.2, -1.2);
+    [[-1.45, 2.35, COL.cyan], [1.45, 2.35, COL.pink]].forEach(([x, z, c]) => { b.solid(G.cyl(0.26, 0.34, 0.18, 22), c, x, 0.26, z); b.solid(new THREE.CircleGeometry(0.22, 20), '#5a3048', x, 0.352, z, [-Math.PI / 2, 0, 0]); });
+    // the message wall: two posts, a pink frame and real notes, repainted whenever someone pins one up
+    [-3.05, 3.05].forEach((x) => { b.solid(G.box(0.3, 5.4, 0.3), '#2f2738', x, 2.7, -3.2); b.solid(G.ball(0.24, 14), COL.pink, x, 5.5, -3.2); }); b.solid(G.box(6.5, 3.5, 0.24), COL.pink, 0, 3.45, -3.2); b.into(g);
+    const PAPER = { pink: '#ff9cc4', teal: '#9fe6df', bone: '#f3edef', gold: '#ffd08a' }, W = window.PupWall, face = tex(1240, 640, (c, w, h) => {
+      c.fillStyle = '#17121c'; c.fillRect(0, 0, w, h); c.fillStyle = COL.pink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 92px ${FONT}`; c.fillText('Message wall', w / 2, 62); const ns = W?.latest() || [], n = Math.max(ns.length, 6);
+      for (let i = 0; i < Math.min(n, 7); i++) { const o = ns[i], col = i % 4, row = Math.floor(i / 4), pw = 268, ph = 226, x = 44 + pw / 2 + col * 294 + (row ? 146 : 0), y = 128 + ph / 2 + row * 250; c.save(); c.translate(x, y); c.rotate([-0.035, 0.03, -0.015, 0.04, 0.025, -0.04, 0.02][i]); c.globalAlpha = o ? 1 : 0.16; c.fillStyle = PAPER[o?.colour] || PAPER[['pink', 'teal', 'bone', 'gold'][i % 4]]; c.fillRect(-pw / 2, -ph / 2, pw, ph); c.globalAlpha = 1;
+        if (o) { c.fillStyle = COL.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = '700 27px Barlow, sans-serif'; const ls = ['']; o.text.replace(/\s+/g, ' ').split(' ').forEach((q) => { const t = (ls.at(-1) + ' ' + q).trim(); if (c.measureText(t).width > pw - 34 && ls.at(-1)) ls.push(q); else ls[ls.length - 1] = t; }); ls.slice(0, 5).forEach((t, k) => c.fillText(k === 4 && ls.length > 5 ? t + '…' : t, -pw / 2 + 17, -ph / 2 + 52 + k * 31, pw - 34)); c.font = '700 22px Barlow, sans-serif'; c.fillStyle = 'rgba(13,10,17,.66)'; c.fillText(o.name, -pw / 2 + 17, ph / 2 - 16, pw - 34); }
+        c.fillStyle = COL.pinkD; c.beginPath(); c.arc(0, -ph / 2 + 10, 9, 0, TAU); c.fill(); c.restore(); } });
+    W?.on(() => { const q = painted.find((x) => x.t === face), c = q.c.getContext('2d'); q.draw(c, q.c.width, q.c.height); face.needsUpdate = true; });
+    const pl = at(signPlane(face, 6.2, 3.2), 0, 3.45, -3.07); pl.userData.wall = true; g.add(pl); o.updateMatrixWorld(true);
+    for (let i = 0; i <= 12; i++) addBulb(g.localToWorld(vec(-3.2 + i * 6.4 / 12, 5.28, -3.05)), i * 2 + 1); for (let i = 1; i < 8; i++) [-3.3, 3.3].forEach((x) => addBulb(g.localToWorld(vec(x, 1.7 + i * 0.44, -3.05)), i));
+    o.userData.yard = g;
+  },
   arcade(g) { // a small hall with cyan neon edges and three lit cabinets inside
     g.add(at(box(5.4, 3.6, 4, lam(COL.navy)), 0, 1.8, -0.4));
     const top = tex(256, 256, (c) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = (x + y) % 2 ? COL.pink : COL.navy; c.fillRect(x * 32, y * 32, 32, 32); } });
@@ -242,7 +290,7 @@ const builders = {
     g.add(at(box(5.7, 3.9, 0.36, M.pink), 0, 3.15, 0.1)); g.add(at(box(5.45, 3.65, 0.3, lam('#0d0a11')), 0, 3.15, 0.18));
     const P = window.PupStats, face = tex(1100, 740, (c, w, h) => {
       c.fillStyle = '#120d18'; c.fillRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = COL.pink; c.font = `800 104px ${FONT}`; c.fillText('Scoreboard', w / 2, 74);
-      const rows = P.board(); rows.forEach((r, i) => { const gap = (h - 158) / rows.length, y = 142 + i * gap, mid = y + (gap - 14) / 2; c.fillStyle = '#1f1728'; c.beginPath(); c.roundRect(34, y, w - 68, gap - 14, 12); c.fill();
+      const rows = P.front(); rows.forEach((r, i) => { const gap = (h - 158) / rows.length, y = 142 + i * gap, mid = y + (gap - 14) / 2; c.fillStyle = '#1f1728'; c.beginPath(); c.roundRect(34, y, w - 68, gap - 14, 12); c.fill();
         c.textAlign = 'left'; c.fillStyle = COL.cream; c.font = `600 76px ${FONT}`; { const ws = r.label.split(' '), ls = ['']; ws.forEach((q) => { const t = (ls.at(-1) + ' ' + q).trim(); if (c.measureText(t).width > 640) ls.push(q); else ls[ls.length - 1] = t; }); ls.forEach((t, k) => c.fillText(t, 66, mid + (k - (ls.length - 1) / 2) * 70 + 2, 660)); } c.textAlign = 'right'; c.fillStyle = i ? COL.cyan : COL.pink; c.font = '700 104px Barlow, sans-serif'; c.fillText(P.text(r), w - 66, mid + 6, 330); });
     });
     P.on(() => { const q = painted.find((x) => x.t === face), c = q.c.getContext('2d'); c.clearRect(0, 0, q.c.width, q.c.height); q.draw(c, q.c.width, q.c.height); face.needsUpdate = true; });
@@ -294,6 +342,128 @@ RINGED.forEach((s) => {
   });
 });
 
+// ── Gatsby and Tony ──
+const pets = {};
+// Each pet is jointed like an animal, not a doll: the chest leans over planted hips, the head swings from the neck, legs have elbows,
+// tails are chains, and the eyes, lids, ears and jaw all move by themselves. Every joint is driven through a spring in stepPets.
+const grp = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+const bare = (g) => { g.traverse((o) => { if (o.isMesh) { o.userData.ink = false; o.userData.noInk = true; } }); return g; }; // small face parts take no outline
+function makeEye(head, x, y, z, r, iris, slit, turn, shut, tall = 1.1) { // white dot, pupil that slides to look at things, and a happy closed curve
+  const e = grp(head, x, y, z), open = grp(e), look = grp(open), arc = grp(e); e.rotation.y = turn; new Batch().solid(G.ball(r, 20), iris, 0, 0, 0, [0, 0, 0], [1, 1.12, 0.45]).into(open);
+  new Batch().solid(G.ball(r * 0.72, 16), '#0b080d', 0, 0, r * 0.27, [0, 0, 0], [slit, tall, 0.4]).into(look); new Batch().glow(G.ball(r * 0.25, 10), '#ffffff', r * 0.24, r * 0.38, r * 0.5).glow(G.ball(r * 0.12, 8), '#ffffff', -r * 0.24, -r * 0.3, r * 0.52).into(look);
+  new Batch().glow(G.tube([[-r * 1.05, -r * 0.35, r * 0.3], [-r * 0.5, r * 0.35, r * 0.5], [0, r * 0.55, r * 0.55], [r * 0.5, r * 0.35, r * 0.5], [r * 1.05, -r * 0.35, r * 0.3]], r * 0.17, 16), shut).into(arc); arc.visible = false; bare(e); return { open, look, arc, r };
+}
+function makeLeg(g, x, y, z, r, up, lo, fur, sock, paw, high = 0.5) { // shoulder, elbow, paw
+  const sh = grp(g, x, y, z), el = grp(sh, 0, -up, 0); new Batch().solid(G.ball(r * 1.25, 16), fur, 0, 0, 0).solid(G.cyl(r * 1.2, r, up, 14), fur, 0, -up / 2, 0).into(sh);
+  const b = new Batch().solid(G.ball(r, 14), fur, 0, 0, 0).solid(G.cyl(r, r * 0.92, lo, 14), fur, 0, -lo / 2, 0).solid(G.ball(paw, 16), sock, 0, -lo, paw * 0.45, [0, 0, 0], [1, 0.7, 1.3]); [-1, 0, 1].forEach((k) => b.solid(G.ball(paw * 0.36, 10), sock, k * paw * 0.52, -lo - paw * 0.12, paw * 1.45)); if (sock !== fur) b.solid(G.cyl(r * 1.03, r * 1.06, lo * high, 14), sock, 0, -lo * (1 - high / 2), 0); b.into(el); return { sh, el };
+}
+function makeTail(g, x, y, z, n, len, r0, r1, fur, tip) { const root = grp(g, x, y, z), seg = []; let at = root; for (let i = 0; i < n; i++) { const r = lerp(r0, r1, i / (n - 1)), q = i ? grp(at, 0, len, 0) : at; new Batch().solid(G.cyl(lerp(r0, r1, (i + 1) / n), r, len * 1.1, 12), i === n - 1 ? tip : fur, 0, len / 2, 0).solid(G.ball(lerp(r0, r1, (i + 1) / n), 12), i === n - 1 ? tip : fur, 0, len, 0).into(q); seg.push(q); at = q; } return seg; }
+{ // Gatsby, from his photo: big black and tan shepherd mix, white blaze down the chest, folded ears, amber eyes, teal collar with a blue bone tag
+  const g = new THREE.Group(), hip = new Batch(), K = '#2a2326', R = '#6d5140', D = '#c08a52', C = '#dcb98c', W = '#f8f3ec', torso = grp(g, 0, 0.3, -0.12), tb = new Batch();
+  hip.solid(G.ball(0.5, 22), K, 0, 0.42, -0.24, [0, 0, 0], [1.08, 0.88, 1.12]).solid(G.ball(0.3, 16), C, 0, 0.3, 0.1, [0, 0, 0], [1.1, 0.8, 0.7]);
+  [-1, 1].forEach((s) => hip.solid(G.ball(0.36, 18), K, s * 0.46, 0.38, -0.1, [0, 0, 0], [0.72, 1.02, 1.2]).solid(G.ball(0.18, 14), D, s * 0.54, 0.1, 0.34, [0, 0, 0], [0.88, 0.6, 1.5])); hip.into(g);
+  tb.solid(G.ball(0.54, 26), K, 0, 0.5, 0, [0.14, 0, 0], [1, 1.3, 0.98]).solid(G.ball(0.36, 22), W, 0, 0.56, 0.34, [-0.1, 0, 0], [0.86, 1.4, 0.68]).solid(G.cyl(0.3, 0.42, 0.5, 20), K, 0, 1.02, 0.08, [0.12, 0, 0]).solid(G.ball(0.17, 16), W, 0, 1.0, 0.34, [0, 0, 0], [0.85, 1.6, 0.62]);
+  [-1, 1].forEach((s) => tb.solid(G.ball(0.24, 16), R, s * 0.29, 0.9, 0.14, [0, 0, s * 0.35], [0.7, 1.05, 0.95]).solid(G.cone(0.13, 0.3, 7), R, s * 0.38, 0.72, 0.24, [Math.PI, 0, -s * 0.3], [1, 1, 0.7]).solid(G.cone(0.1, 0.24, 7), R, s * 0.27, 0.66, 0.37, [Math.PI, 0, -s * 0.2], [1, 1, 0.6]));
+  tb.solid(G.tor(0.36, 0.055, 32), '#2f9a9c', 0, 1.0, 0.1, [Math.PI / 2 + 0.2, 0, 0]).into(torso);
+  const tag = grp(torso, 0, 0.92, 0.55), tg = new Batch(); [['#ff7a5c', 1.22, 0], ['#1f7fb8', 1, 0.03]].forEach(([c, k, z]) => { tg.solid(G.box(0.1 * k, 0.15, 0.03), c, 0, -0.16, z); [-1, 1].forEach((a) => [-1, 1].forEach((e) => tg.solid(G.ball(0.058 * (k * 1.3 - 0.3), 12), c, a * 0.052, -0.16 + e * 0.085, z, [0, 0, 0], [1, 1, 0.45]))); }); tg.solid(G.tor(0.035, 0.01, 14), '#e9e2ea', 0, -0.02, 0.02).into(tag); bare(tag); tag.scale.setScalar(0.78);
+  const head = grp(torso, 0, 1.06, 0.14), hd = new Batch(), hy = 0.44, hz = 0.12;
+  hd.solid(G.ball(0.52, 28), K, 0, hy, hz, [0, 0, 0], [1.02, 0.94, 0.96]).solid(G.ball(0.27, 22), K, 0, hy - 0.13, hz + 0.5, [0.1, 0, 0], [0.98, 0.8, 1.35]);
+  [-1, 1].forEach((s) => hd.solid(G.ball(0.2, 16), R, s * 0.27, hy - 0.2, hz + 0.18, [0, 0, 0], [0.86, 1, 1]).solid(G.ball(0.2, 18), D, s * 0.15, hy - 0.2, hz + 0.44, [0.1, s * 0.12, 0], [0.72, 0.6, 1.3]).solid(G.ball(0.15, 14), R, s * 0.21, hy + 0.05, hz + 0.375, [0, s * 0.35, 0], [1.15, 1.05, 0.6]).solid(G.cone(0.1, 0.24, 7), R, s * 0.34, hy - 0.36, hz + 0.1, [Math.PI, 0, -s * 0.5], [1, 1, 0.7]));
+  hd.glow(G.tube([[-0.19, -0.2, 0.68], [-0.09, -0.27, 0.77], [0, -0.21, 0.835], [0.09, -0.27, 0.77], [0.19, -0.2, 0.68]].map(([x, y, z]) => [x, hy + y, hz + z]), 0.013, 18), '#0d090c').into(head);
+  const blush = grp(head); [-1, 1].forEach((s) => new Batch().solid(G.ball(0.05, 10), C, s * 0.405, hy - 0.12, hz + 0.3, [0, s * 0.9, s * 0.25], [0.75, 1.5, 0.5]).into(blush)); bare(blush); // the pale flecks on his cheeks
+  const jaw = grp(head, 0, hy - 0.24, hz + 0.3); new Batch().solid(G.ball(0.17, 16), K, 0, -0.03, 0.17, [0, 0, 0], [1.05, 0.5, 1.35]).solid(G.ball(0.1, 14), W, 0, -0.045, 0.34, [0, 0, 0], [1.05, 0.62, 0.8]).solid(G.ball(0.13, 14), '#5a1b2c', 0, 0.02, 0.23, [0, 0, 0], [1.05, 0.4, 1.2]).into(jaw); const tongue = grp(jaw, 0, 0.03, 0.36); new Batch().solid(G.ball(0.09, 14), '#ff7f9f', 0, -0.07, 0.03, [0.35, 0, 0], [0.95, 1.45, 0.32]).into(tongue); bare(jaw);
+  const nose = grp(head, 0, hy - 0.03, hz + 0.83); new Batch().solid(G.ball(0.1, 16), '#0e0a0d', 0, 0, 0, [0, 0, 0], [1.25, 0.88, 0.8]).glow(G.ball(0.024, 8), '#ffffff', 0.035, 0.045, 0.06).into(nose); bare(nose);
+  const eyes = [-1, 1].map((s) => makeEye(head, s * 0.215, hy + 0.085, hz + 0.445, 0.108, '#d98f34', 0.8, s * 0.32, '#f0bd78', 0.85)), brows = [-1, 1].map((s) => { const b = grp(head, s * 0.2, hy + 0.25, hz + 0.44); new Batch().solid(G.ball(0.07, 10), D, 0, 0, 0, [0, 0, 0], [1.25, 0.5, 0.5]).into(b); return bare(b); });
+  const ears = [-1, 1].map((s) => { const e = grp(head, s * 0.33, hy + 0.32, hz - 0.04), lo = grp(e, s * 0.27, 0.06, 0.02); new Batch().solid(G.ball(0.19, 18), K, s * 0.12, 0.04, 0, [0, 0, s * 0.25], [1.15, 0.72, 0.62]).into(e); new Batch().solid(G.ball(0.13, 16), K, 0, -0.02, 0.01, [0, 0, 0], [0.95, 0.9, 0.7]).solid(G.ball(0.12, 16), K, s * 0.015, -0.13, 0.025, [0, 0, s * 0.12], [0.85, 1.1, 0.55]).solid(G.ball(0.075, 14), K, s * 0.035, -0.24, 0.035, [0, 0, s * 0.15], [0.8, 1.25, 0.6]).into(lo); return { e, lo }; });
+  const legs = [-1, 1].map((s) => makeLeg(g, s * 0.24, 0.94, 0.3, 0.13, 0.42, 0.42, K, D, 0.165, 0.72)), tail = makeTail(g, 0, 0.4, -0.66, 7, 0.16, 0.12, 0.15, K, K), mouth = grp(head, 0, hy - 0.2, hz + 0.82);
+  pets.gatsby = { g, torso, head, jaw, tongue, nose, eyes, brows, ears, legs, tail, mouth, blush, tag, dog: true, base: vec(-1.15, 0.2, 1.1) };
+}
+{ // Tony: all-black head, white muzzle, bib and mittens. No forehead stripe, no mouth.
+  const g = new THREE.Group(), hip = new Batch(), K = '#1b1925', W = '#f8f4f5', torso = grp(g, 0, 0.26, -0.14), tb = new Batch();
+  hip.solid(G.ball(0.46, 22), K, 0, 0.38, -0.18, [0, 0, 0], [1.08, 0.85, 1.1]); [-1, 1].forEach((s) => hip.solid(G.ball(0.33, 18), K, s * 0.38, 0.33, -0.1, [0, 0, 0], [0.75, 0.95, 1.2]).solid(G.ball(0.15, 14), W, s * 0.46, 0.08, 0.27, [0, 0, 0], [0.9, 0.6, 1.4])); hip.into(g);
+  tb.solid(G.ball(0.47, 26), K, 0, 0.42, 0.04, [0.12, 0, 0], [0.94, 1.22, 0.96]).solid(G.ball(0.34, 24), W, 0, 0.5, 0.37, [-0.12, 0, 0], [0.86, 1.25, 0.62]).solid(G.ball(0.29, 18), K, 0, 0.8, 0.08).solid(G.tor(0.28, 0.05, 28), COL.pink, 0, 0.86, 0.16, [Math.PI / 2 - 0.12, 0, 0]).into(torso);
+  const tag = grp(torso, 0, 0.79, 0.47); new Batch().solid(new THREE.ExtrudeGeometry(heartShape(0.09), { depth: 0.03, bevelEnabled: false }), COL.gold, 0, -0.08, 0).into(tag);
+  const head = grp(torso, 0, 0.88, 0.1), hd = new Batch(), hy = 0.38, hz = 0.12; hd.solid(G.ball(0.54, 30), K, 0, hy, hz, [0, 0, 0], [1.12, 0.92, 0.94]); [-1, 1].forEach((s) => hd.solid(G.cone(0.13, 0.26, 6), K, s * 0.55, hy - 0.12, hz + 0.05, [0, 0, -s * 2.0], [1, 1, 0.6]).solid(G.cone(0.1, 0.2, 6), K, s * 0.5, hy - 0.26, hz + 0.08, [0, 0, -s * 2.3], [1, 1, 0.6])); hd.into(head);
+  const muzzle = grp(head, 0, hy - 0.19, hz + 0.42), mz = new Batch(); [-1, 1].forEach((s) => mz.solid(G.ball(0.17, 18), W, s * 0.1, 0, 0, [0, 0, 0], [1.05, 0.78, 0.72])); mz.into(muzzle);
+  const whisk = [-1, 1].map((s) => { const w = grp(muzzle, s * 0.18, 0, 0.08), b = new Batch(); [0.02, -0.05, -0.12].forEach((dy) => b.glow(G.tube([[0, dy * 0.4, 0], [s * 0.32, 0.03 + dy * 1.4, -0.04], [s * 0.6, dy * 2.4, -0.16]], 0.007, 8), '#ffffff')); b.into(w); return bare(w); });
+  const nose = grp(head, 0, hy - 0.1, hz + 0.565); new Batch().solid(G.ball(0.05, 12), '#ff8fb5', 0, 0, 0, [0, 0, 0], [1.25, 0.8, 0.7]).into(nose); bare(nose);
+  const eyes = [-1, 1].map((s) => makeEye(head, s * 0.235, hy + 0.05, hz + 0.42, 0.14, '#bfe36a', 0.42, s * 0.34, '#bfe36a'));
+  const ears = [-1, 1].map((s) => { const e = grp(head, s * 0.33, hy + 0.32, hz - 0.03); new Batch().solid(new THREE.ConeGeometry(0.24, 0.46, 18), K, 0, 0.18, 0, [0, 0, 0], [1, 1, 0.55]).solid(new THREE.ConeGeometry(0.14, 0.29, 16), '#ff9fc0', 0, 0.14, 0.1, [0, 0, 0], [1, 1, 0.3]).into(e); return { e }; });
+  const legs = [-1, 1].map((s) => makeLeg(g, s * 0.18, 0.74, 0.26, 0.105, 0.34, 0.31, K, W, 0.135)), tail = makeTail(g, 0.14, 0.2, -0.5, 9, 0.135, 0.09, 0.075, K, K), mouth = grp(head, 0, hy - 0.2, hz + 0.6);
+  pets.tony = { g, torso, head, muzzle, whisk, nose, eyes, ears, legs, tail, mouth, tag, dog: false, base: vec(1.2, 0.2, 1.05) };
+}
+const yard = ST('pets').group.userData.yard, hearts = [], treats = [], _q = new THREE.Vector3(), yardAt = (x, y, z, v = new THREE.Vector3()) => yard.localToWorld(v.set(x, y, z));
+Object.entries(pets).forEach(([k, p], i) => { p.g.position.copy(p.base); p.g.rotation.y = i ? -0.14 : 0.14; p.g.scale.setScalar(1.12); yard.add(p.g); Object.assign(p, { k, love: 0, chew: 0, ph: i * 2.3, y: 0, vy: 0, side: 1, touch: -9, act: null, next: 1.5 + i, blink: 1 + i, lids: 0, wag: i * 2, dx: 0, dy: 0, S: {} }); p.g.traverse((o) => { if (o.isMesh) { o.userData.stall = 'pets'; o.userData.pet = k; } }); });
+const heartG = new THREE.ShapeGeometry(heartShape(0.13), 8), heartMs = [COL.pink, COL.cyan, COL.cream].map((c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+const puffHeart = (p) => { if (hearts.length > 40) return; const m = new THREE.Mesh(heartG, heartMs[Math.floor(Math.random() * 3)]); yardAt(p.base.x + (Math.random() - 0.5) * 1.1, (p.dog ? 2.6 : 2.3) + Math.random() * 0.4, p.base.z + 0.7, m.position); m.raycast = () => {}; scene.add(m); hearts.push({ m, l: 1.3, v: 0.8 + Math.random() * 0.6, s: Math.random() * 6 }); };
+window.petAct = (k, what) => { // what: 'pet' or 'treat'
+  const p = pets[k]; if (!p) return; p.act = null; p.next = 2.5; if (what === 'pet') { p.love = Math.min(1.6, p.love + 0.3); if (T - p.touch > 0.6) p.side = hand ? Math.sign(hand - headX(p)) || 1 : -p.side; p.touch = T; p.twitch = 1; puffHeart(p); return; }
+  const g = new THREE.Group(), b = new Batch(), W1 = '#e7c08a'; if (k === 'gatsby') { b.solid(G.cyl(0.05, 0.05, 0.3, 8), W1, 0, 0, 0, [0, 0, Math.PI / 2]); [-1, 1].forEach((s) => [-1, 1].forEach((q) => b.solid(G.ball(0.075, 8), W1, s * 0.17, q * 0.055, 0))); } else b.solid(G.ball(0.13, 10), COL.cyan, 0, 0, 0, [0, 0, 0], [1.5, 0.75, 0.6]).solid(G.cone(0.12, 0.18, 6), COL.cyan, -0.24, 0, 0, [0, 0, -Math.PI / 2], [1, 1, 0.5]); b.into(g, false); scene.add(g); treats.push({ g, p, t: 0, from: yardAt(p.base.x * 0.3, 0.9, 5) });
+};
+// ── how they move ──
+let petLook = 0, petLookY = 0, hand = 0; const _w = new THREE.Vector3(), _h = new THREE.Vector3(), headX = (p) => p.head.getWorldPosition(_w).project(camera).x;
+// habits they fall into on their own. u runs 0 to 1 over the habit, e fades it in and out, t is its clock in seconds; each one just nudges the pose
+const HABITS = {
+  look: [2.6, (o, u, e, t, q) => { o.yaw += e * 0.75 * q.s; o.gx += e * 0.7 * q.s; o.pitch -= e * 0.08; }],
+  buddy: [3, (o, u, e, t, q, p) => { o.yaw += e * (p.dog ? 0.85 : -0.85); o.gx += e * (p.dog ? 0.8 : -0.8); o.roll += e * 0.12 * q.s; }],
+  tilt: [2.4, (o, u, e, t, q) => { o.roll += e * 0.42 * q.s; o.ear += e * 0.35; o.brow += e * 0.6; }],
+  sniff: [2.2, (o, u, e, t, q) => { o.pitch += e * (0.34 + Math.sin(t * 17) * 0.035); o.bow += e * 0.16; o.nose = 1 + e * Math.sin(t * 24) * 0.13; o.gy -= e * 0.6; o.yaw += e * Math.sin(t * 1.6) * 0.3; }],
+  shift: [2.8, (o, u, e, t, q) => { o.lean += e * 0.1 * q.s; o.roll -= e * 0.1 * q.s; o.leg[q.s > 0 ? 0 : 1] += Math.max(0, Math.sin(u * Math.PI * 2)) * 0.35; }],
+  // Gatsby
+  pant: [4.5, (o, u, e, t) => { o.jaw += e * 0.75; o.tongue += e * (0.85 + Math.sin(t * 15) * 0.15); o.breath += e * Math.sin(t * 15) * 0.022; o.pitch -= e * 0.1; o.happy += u > 0.45 && u < 0.8 ? 0.9 : 0; }],
+  yawn: [2.6, (o, u, e) => { const m = Math.sin(u * Math.PI) ** 2; o.jaw += m * 1.5; o.tongue += m * 0.7; o.pitch -= m * 0.35; o.shut += m > 0.35 ? 1 : 0; o.ear -= m * 0.4; o.stretch += m * 0.05; }],
+  shake: [1.1, (o, u, e, t) => { o.roll += e * Math.sin(t * 30) * 0.34; o.yaw += e * Math.cos(t * 30) * 0.16; o.shut += e > 0.4 ? 1 : 0; o.lean += e * Math.sin(t * 30 - 0.9) * 0.05; }],
+  paw: [2.6, (o, u, e, t) => { o.leg[1] += e * (1.35 + Math.sin(t * 7) * 0.22); o.elbow[1] += e * 0.55; o.lean -= e * 0.08; o.roll += e * 0.2; o.tongue += e * 0.5; o.jaw += e * 0.4; }],
+  bow: [2, (o, u, e, t) => { o.bow += e * 0.26; o.stretch -= e * 0.13; o.pitch -= e * 0.32; o.lean += e * Math.sin(t * 6) * 0.05; o.wag += e * 2; o.jaw += e * 0.5; o.tongue += e * 0.5; }],
+  // Tony
+  slow: [3.2, (o, u, e) => { const m = Math.sin(u * Math.PI); o.half = Math.max(o.half, m); o.pitch += m * 0.06; }], // the slow blink: cat for "I like you"
+  groom: [4.6, (o, u, e, t) => { o.leg[1] += e * 1.15; o.elbow[1] += e * 1.75; o.pitch += e * (0.3 + Math.sin(t * 6.5) * 0.1); o.yaw += e * 0.16; o.roll -= e * 0.16; o.shut += e > 0.7 ? 1 : 0; o.lean -= e * 0.05; }],
+  flick: [0.9, (o, u, e, t, q, p) => { p.twitch = Math.max(p.twitch, e); o.yaw += e * 0.15 * q.s; }],
+  arch: [2.8, (o, u, e) => { const m = Math.sin(u * Math.PI); o.stretch += m * 0.13; o.pitch -= m * 0.22; o.shut += m > 0.5 ? 1 : 0; o.ear += m * 0.25; }],
+  swat: [1.5, (o, u, e, t) => { const m = Math.max(0, Math.sin(u * Math.PI * 3)); o.leg[0] += e * (0.7 + m * 0.7); o.elbow[0] += e * (0.9 - m * 0.8); o.yaw -= e * 0.75; o.gx -= e; o.lean += e * 0.06; o.ear -= e * 0.3; }],
+};
+const MOODS = { gatsby: ['pant', 'pant', 'tilt', 'sniff', 'look', 'buddy', 'yawn', 'shake', 'paw', 'bow', 'shift'], tony: ['slow', 'slow', 'groom', 'groom', 'look', 'buddy', 'flick', 'flick', 'arch', 'tilt', 'swat', 'shift'] };
+// a damped spring per joint: things start late, pass the mark a touch and settle, which is what gives them weight
+const spring = (p, n, to, k, d, dt) => { const q = p.S[n] || (p.S[n] = { x: to, v: 0 }), h = dt / 3; for (let i = 0; i < 3; i++) { q.v += ((to - q.x) * k - q.v * d) * h; q.x += q.v * h; } return q.x; };
+function stepPets(dt) {
+  const near = room === 'pets', fly = treats[0]; dt = clamp(dt, 0, 0.05);
+  Object.values(pets).forEach((p) => {
+    p.love = Math.max(0, p.love - dt * 0.3); p.chew = Math.max(0, p.chew - dt); p.twitch = Math.max(0, (p.twitch || 0) - dt * 2.6); const L = Math.min(1, p.love), stroked = T - p.touch < 0.9, mine = fly && fly.p === p, S = (n, to, k = 90, d = 13) => spring(p, n, to, k, d, dt);
+    const o = { yaw: 0, pitch: 0, roll: 0, lean: 0, bow: 0, stretch: 0, breath: 0, jaw: 0, tongue: 0, happy: 0, shut: 0, half: 0, ear: 0, brow: 0, nose: 1, wag: 0, gx: 0, gy: 0, leg: [0, 0], elbow: [0, 0] };
+    // never quite still: slow drifts that do not repeat together
+    if (!reduce) { o.yaw += Math.sin(T * 0.37 + p.ph) * 0.09 + Math.sin(T * 0.83 + p.ph * 2) * 0.04; o.roll += Math.sin(T * 0.51 + p.ph * 1.7) * 0.045; o.pitch += Math.sin(T * 0.67 + p.ph) * 0.03; o.lean += Math.sin(T * 0.43 + p.ph) * 0.018; o.breath += Math.sin(T * (p.dog ? 2.3 : 1.8) + p.ph) * 0.014; }
+    if (near) { const x = clamp(petLook - (p.dog ? -0.35 : 0.35), -1, 1); o.yaw += x * 0.5; o.gx += x * 0.9; o.pitch -= petLookY * 0.22; o.gy += petLookY * 0.7; } // they follow your pointer, eyes first
+    if (fly) { fly.g.getWorldPosition(_w); p.head.getWorldPosition(_h); yard.worldToLocal(_w); yard.worldToLocal(_h); const dx = _w.x - _h.x, dy = _w.y - _h.y - 0.4, dz = Math.max(0.5, _w.z - _h.z), k = mine ? 1 : 0.8; o.yaw = Math.atan2(dx, dz) * 0.75 * k; o.pitch = -Math.atan2(dy, dz) * 0.6 * k; o.gx = clamp(dx, -1, 1); o.gy = clamp(dy, -1, 1); o.ear += 0.3; p.act = null; p.next = 1.5; if (mine && fly.t > 0.3 && !fly.h) { o.stretch -= 0.15; o.bow += 0.1; } } // crouch before the jump
+    else if (stroked) { o.roll += p.side * 0.24; o.yaw += p.side * 0.12; o.lean -= p.side * 0.07; o.pitch -= p.dog ? 0.16 : 0.02; o.happy += 1; o.stretch += 0.03; } // push up into the hand
+    if (!p.act && !reduce && !fly && !stroked && p.chew <= 0 && (p.next -= dt) <= 0) { const m = MOODS[p.k]; let n; do n = m[Math.floor(Math.random() * m.length)]; while (n === p.was); p.was = n; p.act = { n, t: 0, s: Math.random() < 0.5 ? -1 : 1 }; }
+    if (p.act) { const [len, f] = HABITS[p.act.n]; p.act.t += dt; const u = p.act.t / len; if (u >= 1) { p.act = null; p.next = 0.8 + Math.random() * 3; } else f(o, u, smooth(clamp(Math.min(u, 1 - u) * 4.5)), p.act.t, p.act, p); }
+    if (p.chew > 0) { const c = Math.sin(T * 17); if (p.dog) o.jaw += 0.45 + c * 0.4; else o.nose = 1 + c * 0.05; o.pitch += 0.07 + c * 0.05; o.roll += Math.sin(T * 5) * 0.07; o.happy += p.chew < 1.1 ? 1 : 0; if (p.dog && p.chew < 0.5) o.tongue += 1; }
+    if (p.dog) { o.tongue += L * 0.75; o.jaw += L * 0.55; } else if (L > 0.4 && !fly) { const m = Math.sin(T * 5.5); o.leg[0] += Math.max(0, m) * 0.32 * L; o.leg[1] += Math.max(0, -m) * 0.32 * L; o.half = Math.max(o.half, 0.5); } // a happy cat kneads
+    // jumping is a real jump: leave the ground, fall, and land with a squash
+    if (p.y > 0 || p.vy > 0) { p.vy -= 13 * dt; p.y += p.vy * dt; o.stretch += clamp(p.vy * 0.045, -0.1, 0.16); o.leg[0] += 0.7; o.leg[1] += 0.7; o.elbow[0] += 0.5; o.elbow[1] += 0.5; if (p.y <= 0) { p.y = 0; p.vy = 0; if (p.S.st) p.S.st.v -= 2.6; if (p.S.bow) p.S.bow.v += 1.6; } }
+    // eyes: darting looks, blinks, soft half-closed lids and happy curves
+    if ((p.blink -= dt) <= 0) { p.lids = 1; p.blink = Math.random() < 0.18 ? 0.25 : 1.8 + Math.random() * 3.4; } p.lids = Math.max(0, p.lids - dt * 7); if ((p.dart = (p.dart || 0) - dt) <= 0) { p.dart = 0.7 + Math.random() * 1.8; p.dx = (Math.random() - 0.5) * 0.5; p.dy = (Math.random() - 0.5) * 0.3; }
+    const gx = S('gx', clamp(o.gx + p.dx, -1, 1), 320, 30), gy = S('gy', clamp(o.gy + p.dy, -1, 1), 320, 30), happy = o.happy > 0.5, lid = clamp(1 - Math.max(o.shut > 0.5 ? 1 : 0, Math.sin(Math.min(1, p.lids) * Math.PI), o.half * 0.72), 0.06, 1), open = S('lid', lid, 420, 36);
+    p.eyes.forEach((e) => { const closed = !happy && open < 0.2; e.open.visible = !happy && !closed; e.arc.visible = happy || closed; e.arc.scale.y = happy ? 1 : -0.55; e.open.scale.y = clamp(open, 0.06, 1.1); e.look.position.set(gx * e.r * 0.3, gy * e.r * 0.26, 0); });
+    // spine, neck and head, each a beat behind the last
+    const st = S('st', o.stretch, 150, 13), lean = S('lean', o.lean, 55, 10), bow = S('bow', o.bow, 60, 11), yaw = S('yaw', o.yaw, 75, 12.5), pitch = S('pitch', o.pitch, 95, 14), roll = S('roll', o.roll, 80, 12), br = o.breath;
+    p.g.position.y = p.base.y + p.y; p.torso.scale.set(1 - st * 0.5 + br, 1 + st + br * 0.5, 1 - st * 0.4 + br * 1.6); p.torso.rotation.set(bow, yaw * 0.16, -lean + roll * 0.08); p.head.rotation.set(pitch - bow * 0.7, yaw * 0.9, -roll); p.head.scale.set(1 / p.torso.scale.x, 1 / p.torso.scale.y, 1 / p.torso.scale.z); p.head.position.z = (p.dog ? 0.14 : 0.1) + clamp(pitch, -0.3, 0.5) * 0.12;
+    p.legs.forEach((l, i) => { const a = S('leg' + i, o.leg[i], 120, 15), b = S('elb' + i, o.elbow[i], 130, 15); l.sh.rotation.set(-a, 0, 0); l.el.rotation.x = -b; l.sh.position.x = (i ? 1 : -1) * (p.dog ? 0.24 : 0.18) + lean * 0.12; });
+    const nk = S('nose', o.nose, 400, 24); p.nose.scale.setScalar(nk);
+    // ears hang and swing from how the head actually moved
+    const hv = p.S.roll.v * 0.09 + p.S.yaw.v * 0.05, up = p.vy * 0.09 - p.S.pitch.v * 0.05; p.ears.forEach((q, i) => { const s = i ? 1 : -1, tw = p.twitch > 0 && (i ? 1 : 0) === (p.side > 0 ? 1 : 0) ? Math.sin(p.twitch * 22) * 0.24 * p.twitch : 0;
+      if (p.dog) { const z = S('ea' + i, s * (0.2 + o.ear * 0.5 - up + L * 0.1) + hv + roll * 0.55, 70, 6.5); q.e.rotation.set(-0.05, 0, z + tw); q.lo.rotation.z = S('eb' + i, (z - s * 0.2) * 0.7 + hv * 1.4, 55, 5) - s * 0.1; } else { q.e.rotation.set(S('ex' + i, -0.05 + o.ear * 0.35 - (stroked ? 0.35 : 0), 160, 14), S('ey' + i, clamp(gx * 0.25, -0.3, 0.3), 90, 12), S('ea' + i, -s * (0.28 - o.ear * 0.15 + (stroked ? 0.22 : 0)) + hv * 0.4, 170, 13) + tw); } });
+    p.tag.rotation.z = S('tag', -lean * 2 - p.S.yaw.v * 0.12, 60, 4);
+    if (p.dog) { const jw = S('jaw', o.jaw, 200, 20), tg = S('tng', o.tongue, 120, 13); p.jaw.rotation.x = clamp(jw, 0, 1.6) * 0.34; p.jaw.position.y = 0.2 - clamp(jw, 0, 1.6) * 0.035; p.tongue.visible = tg > 0.06; p.tongue.scale.set(1, clamp(tg, 0.05, 1.25), 1); p.tongue.rotation.x = 0.2 + Math.sin(T * 15) * 0.07 * tg; p.tongue.rotation.z = -roll * 0.6; p.blush.scale.setScalar(1); p.brows.forEach((b, i) => { b.position.y = 0.69 + S('brow', o.brow * 0.05 + (happy ? 0.035 : 0) + (mine ? 0.045 : 0), 120, 14); b.rotation.z = (i ? -1 : 1) * 0.12; }); }
+    else { p.muzzle.scale.set(1 + (nk - 1) * 0.6, 2 - nk, 1); p.whisk.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (Math.sin(T * 1.3 + i) * 0.03 + (happy ? 0.12 : 0) + p.twitch * Math.sin(T * 40) * 0.05); }); }
+    // tails: the wave starts at the root and travels out. A dog wags from the hips, a cat curls and flicks the tip
+    const ex = clamp(L * 1.1 + (fly ? 0.9 : 0) + o.wag * 0.5 + (near ? 0.3 : 0.1), 0, 1.7); p.wag += dt * (p.dog ? 5 + ex * 8 : 1.3 + ex * 0.9); if (p.dog) { const w = S('wg', 0.16 + ex * 0.22, 30, 9); p.tail.forEach((q, i) => { q.rotation.set(i ? 0.2 : -0.75, 0, Math.sin(p.wag - i * 0.55) * w * (i ? 0.75 : 1.5)); }); p.torso.rotation.y += Math.sin(p.wag) * w * 0.12; p.g.rotation.z = Math.sin(p.wag) * w * 0.035; }
+    else { const flick = Math.max(0, Math.sin(T * 0.9 + 1)) ** 14; p.tail.forEach((q, i) => { q.rotation.set(i ? 0.05 : -0.25, 0, (i ? -0.1 + i * 0.045 : -1.15) + Math.sin(p.wag - i * 0.5) * (0.05 + i * 0.012) + (i > 5 ? Math.sin(T * 14 - i) * flick * 0.35 : 0) + (stroked && i ? 0.05 : 0)); }); }
+  });
+  for (let i = hearts.length - 1; i >= 0; i--) { const h = hearts[i]; h.l -= dt; h.m.position.y += h.v * dt; h.m.quaternion.copy(camera.quaternion); h.m.scale.setScalar(Math.max(0, Math.min(1, h.l * 1.8))); if (h.l <= 0) { scene.remove(h.m); hearts.splice(i, 1); } }
+  for (let i = treats.length - 1; i >= 0; i--) { const q = treats[i]; q.t += dt * 1.05; const u = Math.min(1, q.t); q.p.mouth.getWorldPosition(_q); q.g.position.lerpVectors(q.from, _q, u); q.g.position.y += Math.sin(u * Math.PI) * 1.25; q.g.rotation.set(T * 6, T * 4, 0); if (u > 0.68 && !q.h) { q.h = 1; if (!reduce) { q.p.vy = 3.6; q.p.y = 0.001; } } if (u >= 1) { scene.remove(q.g); treats.splice(i, 1); q.p.chew = 1.9; q.p.love = 1.2; for (let k = 0; k < 4; k++) setTimeout(() => puffHeart(q.p), 350 + k * 180); window.pupSound?.('pop', 1.3); } }
+}
+
 // carts in the gaps between stalls (not in the big top's entrance gap)
 {
   const cart = (a, kind) => {
@@ -311,7 +481,7 @@ RINGED.forEach((s) => {
     g.add(at(signPlane(sign(label, { edge: body === COL.cream ? COL.gold : body, size: 110 }), 1.6, 0.4), 0, 0.75, 0.51));
     for (let i = 0; i <= 6; i++) addBulb(g.localToWorld(new THREE.Vector3(-1 + i / 3, 2.55, 0.66)), i);
   };
-  [['pop', 2], ['balloon', 3]].forEach(([k, i]) => cart(ang(i) + TAU / 10, k));
+  [['pop', 2]].forEach(([k, i]) => cart(ang(i) + TAU / 10, k));
 }
 
 // strings of lights: from the big top's peak out to every stall, and stall to stall round the ring
@@ -377,7 +547,7 @@ const walkers = [];
 PUP_COLS.forEach(([c, e], i) => { const p = makePup(c, e, 0.62); scene.add(p); walkers.push({ p, r: 10.3 + (i % 3) * 0.35, a: i / 7 * TAU, v: (i % 2 ? 1 : -1) * (0.45 + (i % 4) * 0.12), ph: i * 1.3 }); });
 [['#17121c', '#17121c'], ['#e59a4b', '#c9763a'], ['#8b8195', '#6f647d'], ['#f3edef', '#ff9cc4']].forEach(([c, e], i) => { const p = makePup(c, e, 0.56, false, true); scene.add(p); walkers.push({ p, r: 9.2 + (i % 2) * 0.5, a: i / 4 * TAU + 0.5, v: (i % 2 ? -1 : 1) * (0.55 + i * 0.07), ph: i * 2.1 }); });
 const sitters = [];
-[2, 3].forEach((gi, i) => { const a = ang(gi) + TAU / 10 + 0.05, p = makePup(...PUP_COLS[(i + 3) % PUP_COLS.length], 0.8); p.position.copy(dir(a).multiplyScalar(FACE - 1.2)); p.lookAt(0, 0, 0); scene.add(p); sitters.push({ p, ph: i * 2 }); });
+[2].forEach((gi, i) => { const a = ang(gi) + TAU / 10 + 0.05, p = makePup(...PUP_COLS[(i + 3) % PUP_COLS.length], 0.8); p.position.copy(dir(a).multiplyScalar(FACE - 1.2)); p.lookAt(0, 0, 0); scene.add(p); sitters.push({ p, ph: i * 2 }); });
 
 // flower patches on the grass between the plaza and the fence
 {
@@ -395,7 +565,7 @@ const sitters = [];
 // balloons that slip away from the carts and float up into the sky
 const floaters = [];
 {
-  const origins = [ang(0.5), ang(3.5)].map((a) => dir(a).multiplyScalar(FACE + 0.2));
+  const origins = [ang(0.5), ang(0.5)].map((a) => dir(a).multiplyScalar(FACE + 0.2));
   const cols = [COL.pink, COL.cyan, COL.gold, '#c9b6ff', COL.pinkD, '#ffffff'];
   for (let i = 0; i < 8; i++) {
     const b = new THREE.Group(), c = cols[i % cols.length];
@@ -542,7 +712,7 @@ const keyFromProgress = (p) => { const x = p * (K.length - 1), i = Math.min(K.le
 const progress = (y) => { const top = tour.getBoundingClientRect().top + scrollY, s = tour.offsetHeight - stage.offsetHeight; return s <= 0 ? 0 : clamp((y - top) / s); };
 // Lenis: inertial wheel scrolling, ticked from the one main loop below (Motion Lab v15).
 // Touch keeps the phone's own scrolling; Lenis still reports it, so the snap below works there too.
-const lenis = reduce ? null : new Lenis({ autoRaf: false, lerp: 0.075, wheelMultiplier: 0.9, touchMultiplier: 1, smoothWheel: true, prevent: (n) => !!n.closest?.('.room,#wr,#prize') });
+const lenis = reduce ? null : new Lenis({ autoRaf: false, lerp: 0.075, wheelMultiplier: 0.9, touchMultiplier: 1, smoothWheel: true, prevent: (n) => !!n.closest?.('.room,#wr,#prize,dialog,.yd-panel') });
 window.lenis = lenis;
 const inOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const stopY = (i) => { const top = tour.getBoundingClientRect().top + scrollY, s = tour.offsetHeight - stage.offsetHeight; return top + s * i / (K.length - 1); };
@@ -664,6 +834,15 @@ document.querySelectorAll('[data-next]').forEach((b) => b.addEventListener('clic
 
 // ── entering a stall: a little wind-up, a dash through the doorway with the lens widening,
 // confetti blowing past, then the room opens as an iris from the door. Leaving plays it backwards. ──
+let yardOn = false, yardT = 0; const yP = new THREE.Vector3(), yL = new THREE.Vector3();
+// Gatsby and Tony's yard has no room behind it: the camera steps up to the fence and the panel slides in beside them
+let yardClock = 0;
+function stepYard() {
+  const now = performance.now(), dt = Math.min(0.25, (now - yardClock) / 1000); yardClock = now; // real time, so a slow device still gets there in a second
+  const was = yardT; yardT = clamp(yardT + (yardOn ? dt : -dt) / (reduce ? 0.01 : 1.05)); if (!yardT && !was) return 0; const u = sm5(yardT), wide = innerWidth / innerHeight >= 0.9;
+  yardAt(0, wide ? 2.7 : 2.9, wide ? 7.4 : 11, yP); yardAt(0, wide ? 1.9 : 1.7, 0, yL); camera.position.lerp(yP, u); tmpT.lerp(yL, u); camera.lookAt(tmpT); baseFov = lerp(baseFov, stallFov, u); shiftX = lerp(shiftX, wide ? -0.17 : 0, u);
+  if (yardT === 1 && was < 1) { document.body.classList.add('in-yard'); $('#yard').setAttribute('aria-hidden', 'false'); window.onRoom?.('pets'); $('#yard .leave').focus?.({ preventScroll: true }); } if (yardT === 0 && was > 0) { document.body.classList.remove('yard-go'); window.onRoomLeave?.('pets'); finishLeave(); } return wide ? 0 : 0.21 * u;
+}
 let room = null, trans = null, transE = 0, dash = null;
 const doorOf = (id) => id === 'wrapped' ? dir(BIGTOP_A).multiplyScalar(BIG).setY(1.1) : dir(ST(id).a).multiplyScalar(FACE + 0.15 + (id === 'stats' ? 1.2 : 0)).setY(id === 'stats' ? 2.9 : ['balloon', 'floss'].includes(id) ? 1.9 : 1.15);
 const toScreen = (v) => { const p = v.clone().project(camera); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; };
@@ -682,7 +861,7 @@ function openRoom() {
   setTimeout(() => p.querySelector('.leave')?.focus?.({ preventScroll: true }), 500);
 }
 function enter(id, from) {
-  if (room || trans || lift) return; room = id; pendingStamp = id; lenis?.stop(); document.body.classList.add('in-room');
+  if (room || trans || lift || yardOn || yardT > 0) return; if (id === 'pets') { room = id; pendingStamp = id; lenis?.stop(); document.body.classList.add('in-room', 'yard-go'); yardOn = true; window.pupSound?.('whoosh'); return; } room = id; pendingStamp = id; lenis?.stop(); document.body.classList.add('in-room');
   const door = doorOf(id), fwd = door.clone().sub(camera.position).setY(0).normalize(), [sx, sy] = toScreen(door);
   dash = { door, fwd, sx, sy };
   trans = { dir: 1, t0: performance.now(), dur: reduce ? 1 : 1150, opened: false };
@@ -691,6 +870,7 @@ function enter(id, from) {
   window.pupSound?.('whoosh');
 }
 function leave() {
+  if (room === 'pets') { if (!yardOn) return; yardOn = false; $('#yard').setAttribute('aria-hidden', 'true'); document.body.classList.remove('in-yard'); window.pupSound?.('whoosh'); return; }
   if (!room || trans || !dash) return; const p = $('#room-' + room); window.onRoomLeave?.(room); window.pupSound?.('whoosh');
   trans = { dir: 0 }; // hold while the iris closes
   iris(p, false).onfinish = () => {
@@ -793,20 +973,23 @@ if (home) {
   home.addEventListener('focus', () => { if (home.matches(':focus-visible') && !lift) showCloud('Float to the top', '', 0); });
   home.addEventListener('blur', () => hideCloud());
 }
-addEventListener('keydown', (e) => { if (e.key === 'Home' && !room && !e.target.closest?.('input,textarea,[contenteditable]')) { e.preventDefault(); window.goTop(); } });
+addEventListener('keydown', (e) => { if (e.key === 'Home' && !room && !$('dialog[open]') && !e.target.closest?.('input,textarea,[contenteditable]')) { e.preventDefault(); window.goTop(); } });
 
 document.querySelectorAll('[data-enter]').forEach((b) => b.addEventListener('click', () => enter(b.dataset.enter, b)));
-document.querySelectorAll('.room .leave').forEach((b) => b.addEventListener('click', leave));
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && room && !$('#prize')?.classList.contains('on') && !$('#wr')?.classList.contains('on')) leave(); });
+document.querySelectorAll('.room .leave,#yard .leave').forEach((b) => b.addEventListener('click', leave));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && room && !$('dialog[open]') && !$('#prize')?.classList.contains('on') && !$('#wr')?.classList.contains('on')) leave(); });
 
 // clicking the fair itself: on a stop, the stall in front of you opens; from above, you walk to it
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
-const pick = (e) => { mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera); const h = ray.intersectObjects(hit, false)[0]; return h ? h.object.userData.stall : null; };
+const pick = (e) => { mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera); const h = ray.intersectObjects(hit, false)[0]; return h ? h.object.userData.stall : null; }, pickPet = (e) => { mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera); return ray.intersectObjects(hit, false).find((h) => h.object.userData.pet || h.object.userData.wall)?.object.userData || null; };
+// in the yard: stroke the pets, or tap the board to read it
+let stroke = null; canvas.addEventListener('pointerdown', (e) => { if (yardT < 1 || !yardOn) return; const h = pickPet(e); if (h?.pet) { stroke = { x: e.clientX, y: e.clientY, d: 0 }; hand = e.clientX / innerWidth * 2 - 1; canvas.setPointerCapture(e.pointerId); window.onPet?.(h.pet, true); } else if (h?.wall) { e.preventDefault(); window.PupWall?.open(); } });
+canvas.addEventListener('pointermove', (e) => { if (yardT < 1) return; petLook = clamp(e.clientX / innerWidth * 2.6 - 0.9, -1, 1); petLookY = clamp(0.9 - e.clientY / innerHeight * 2, -1, 1); hand = stroke ? e.clientX / innerWidth * 2 - 1 : 0; const h = pickPet(e); canvas.style.cursor = h?.pet ? 'grab' : h?.wall ? 'pointer' : ''; if (stroke && h?.pet) { stroke.d += Math.hypot(e.clientX - stroke.x, e.clientY - stroke.y); stroke.x = e.clientX; stroke.y = e.clientY; if (stroke.d > 55) { stroke.d = 0; window.onPet?.(h.pet, false); } } }); for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { stroke = null; });
 canvas.addEventListener('click', (e) => {
   if (room || trans || lift) return; const id = pick(e); if (!id) return; const idx = STALLS.findIndex((s) => s.id === id) + 1;
   if (idx === active) enter(id); else scrollToStop(idx);
 });
-canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') canvas.style.cursor = !lift && pick(e) ? 'pointer' : ''; });
+canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !room) canvas.style.cursor = !lift && pick(e) ? 'pointer' : ''; });
 
 // ── the hour: the sky follows a clock, evening brings the lights up, and night brings fireworks ──
 const V = (x, y, z) => new THREE.Vector3(x, y, z), FAIR_UTC_OFFSET = 7;
@@ -849,7 +1032,7 @@ const stepFreed = (dt) => { if (room) return; for (let i = freed.length - 1; i >
 // ── loop ───────────────────────────────────────────────────────────────────
 function resize() { renderer.setSize(innerWidth, innerHeight, false); buildKeys(); }
 addEventListener('resize', resize); resize();
-let smoothY = scrollY, last = performance.now(), T = 0, kf = 0;
+let wheelA = 0, smoothY = scrollY, last = performance.now(), T = 0, kf = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
@@ -858,8 +1041,8 @@ function frame(now) {
   if (Math.abs(target - smoothY) > innerHeight * 3 || reduce) smoothY = target;
   smoothY = target; // Lenis already eases the wheel; a second glide here only added delay
   const p = progress(smoothY); kf = keyFromProgress(p);
-  if (lift) applyLift(now); else cameraAt(kf);
-  if (shiftX) camera.setViewOffset(innerWidth, innerHeight, -shiftX * innerWidth, 0, innerWidth, innerHeight); else camera.clearViewOffset();
+  if (lift) applyLift(now); else cameraAt(kf); const shiftY = stepYard();
+  if (shiftX || shiftY) camera.setViewOffset(innerWidth, innerHeight, -shiftX * innerWidth, shiftY * innerHeight, innerWidth, innerHeight); else camera.clearViewOffset();
   // the walk-in / walk-out transition
   if (trans && trans.dir) {
     const k = clamp((now - trans.t0) / trans.dur); transE = trans.dir > 0 ? k : 1 - k;
@@ -880,17 +1063,19 @@ function frame(now) {
   document.documentElement.style.setProperty('--tilt', clamp(1 - camera.position.y / 30).toFixed(3));
   // fog follows the camera height so the top view stays crisp and the street view gets depth
   scene.fog.near = Math.max(50, camera.position.distanceTo(tmpT) * 1.12); scene.fog.far = scene.fog.near + 150;
+  // the wheel never stops, even with animations turned down on the visitor's device: it is slow and far away
+  wheelA += dt * 0.17; wheel.userData.rim.rotation.z = wheelA; wheel.userData.gondolas.forEach((g, i) => { g.rotation.z = -wheelA + (reduce ? 0 : Math.sin(T * 1.1 + i * 1.9) * 0.05); });
   // life: bulbs twinkle, fish swim, ducks slide, the wheel turns, the flag waves
   if (!reduce) {
     bulbs.forEach((b, i) => { const k = 0.55 + 0.45 * Math.max(0, Math.sin(T * 2.2 + b.ph)); haloCol[i * 3] = b.c.r * k; haloCol[i * 3 + 1] = b.c.g * k; haloCol[i * 3 + 2] = b.c.b * k; });
     haloGeo.attributes.color.needsUpdate = true;
     clouds.children.forEach((c) => { c.position.x += Math.sin(T * 0.1 + c.userData.v * 9) * 0.004; c.position.y += Math.sin(T * 0.6 + c.userData.v * 20) * 0.003; });
-    wheel.userData.rim.rotation.z = T * 0.13; wheel.userData.gondolas.forEach((g, i) => { g.rotation.z = -T * 0.13 + Math.sin(T * 1.1 + i * 1.9) * 0.05; }); wheelLights();
+    wheelLights();
     ST('quotes').group.userData.fish.forEach((o) => { const q = T * o.s + o.p; o.f.position.x = Math.cos(q) * o.r; o.f.position.z = 2.5 + Math.sin(q) * o.r; o.f.rotation.y = -q - Math.PI / 2; });
     ST('range').group.children.forEach((c) => { const d = c.userData.duck; if (d) { const u = d.i * 0.75 + (d.r % 2 ? -1 : 1) * T * 0.45, m = 4.5; c.position.x = (((u % m) + m) % m) - m / 2; } });
     const fl = ST('wrapped').group.userData.flag; fl.rotation.y = Math.sin(T * 2.4) * 0.25;
   } else if (T < 0.06) { bulbs.forEach((b, i) => { haloCol[i * 3] = b.c.r; haloCol[i * 3 + 1] = b.c.g; haloCol[i * 3 + 2] = b.c.b; }); haloGeo.attributes.color.needsUpdate = true; }
-  stepConfetti(dt); stepSky(dt); stepFreed(dt);
+  stepConfetti(dt); stepSky(dt); stepFreed(dt); stepPets(dt);
   if (!reduce) {
     walkers.forEach((w) => { w.a += w.v * dt / w.r; const hop = Math.abs(Math.sin(T * 7 + w.ph)) * 0.08; w.p.position.set(Math.cos(w.a) * w.r, 0, Math.sin(w.a) * w.r); w.p.userData.inner.position.y = hop; const s = Math.sign(w.v); w.p.rotation.y = Math.atan2(-Math.sin(w.a) * s, Math.cos(w.a) * s); w.p.userData.tail.rotation.y = Math.sin(T * 14 + w.ph) * 0.5; });
     sitters.forEach((q) => { q.p.userData.inner.rotation.z = Math.sin(T * 1.4 + q.ph) * 0.06; q.p.userData.tail.rotation.y = Math.sin(T * 10 + q.ph) * 0.6; });
