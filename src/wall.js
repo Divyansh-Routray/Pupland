@@ -1,215 +1,36 @@
-// Pupland message wall page: the shared board is password-locked, posting stays open.
+// Pupland message wall: the notice board in Gatsby and Tony's yard. Anyone can read it; posting is for people logged in with Twitch,
+// and every note carries their Twitch name. Without a server (a plain static host) notes stay in this browser.
 (() => {
 'use strict';
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const API = '/api';
-const TOKEN_KEY = 'puplandWallToken';
-const MAX_FILE = 10 * 1024 * 1024, MAX_FILES = 6, MAX_TEXT = 2000;
-const FONT_CSS = { fair: 'Fredoka, Nunito, sans-serif', chat: 'Nunito, sans-serif', pixel: "'Press Start 2P', monospace" };
-const SIZE_CSS = { sm: '12px', md: '14px', lg: '18px', xl: '24px' };
-const BLOCK_TAGS = new Set(['DIV', 'P', 'LI', 'UL', 'OL', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'SECTION', 'ARTICLE']);
-
-const form = $('#msg-form'), nameI = $('#msg-name'), fileI = $('#msg-files');
-const note = $('#msg-note'), sendB = $('#msg-send'), previews = $('#msg-previews'), list = $('#wall-list'), refreshB = $('#wall-refresh');
-const wall = $('.wall'), head = $('.wall-head'), gate = $('#wall-gate'), wallForm = $('#wall-unlock'), wallPass = $('#wall-pass'), wallNote = $('#wall-note');
-const editor = $('#msg-editor'), toolbar = $('.msg-toolbar'), colourI = $('#msg-colour'), fontI = $('#msg-font'), sizeI = $('#msg-size');
-
-let chosen = [], urls = [], busy = false, savedRange = null, boardUnlocked = false;
-let wallToken = '';
-try { wallToken = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
-
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const dateOf = (d) => { const t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' }); };
-const b64 = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
-const setToken = (t) => { wallToken = t || ''; try { wallToken ? sessionStorage.setItem(TOKEN_KEY, wallToken) : sessionStorage.removeItem(TOKEN_KEY); } catch (e) {} };
-const apiFetch = (path, opts = {}) => fetch(API + path, { ...opts, headers: { ...(opts.headers || {}), ...(wallToken ? { 'X-Wall-Token': wallToken } : {}) } });
-
-function paintPreviews() {
-  urls.forEach((u) => URL.revokeObjectURL(u)); urls = chosen.map((f) => URL.createObjectURL(f));
-  previews.innerHTML = chosen.map((f, i) => `<div class="msg-prev">${f.type.startsWith('video/') ? `<video src="${urls[i]}" muted playsinline></video>` : `<img src="${urls[i]}" alt="">`}<span>${esc(f.name)}</span><button type="button" data-rm="${i}" aria-label="Remove ${esc(f.name)}"><svg><use href="#i-close"/></svg></button></div>`).join('');
+const $ = (s, r = document) => r.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const Me = window.PupMe, box = $('#wall'), list = $('#w-notes'), form = $('#w-form'), text = $('#w-text'), msg = $('#w-msg'), left = $('#w-left'), more = $('#w-more'), MAX = 240, subs = new Set();
+const LS = { get() { try { return JSON.parse(localStorage.getItem('pupWall')) || []; } catch (e) { return []; } }, set(v) { try { localStorage.setItem('pupWall', JSON.stringify(v)); } catch (e) {} } };
+let notes = [], state = 'loading', hasMore = false, sending = false;
+const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ago' : s < 6048e2 ? Math.floor(s / 86400) + 'd ago' : new Date(t).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' }); };
+async function load(older) {
+  if (!Me.server) { notes = LS.get(); state = 'ok'; hasMore = false; paint(); return; }
+  try { const d = await Me.call('/api/messages' + (older && notes.length ? '?before=' + notes.at(-1).at : '')); notes = older ? [...notes, ...d.notes] : d.notes; hasMore = d.more; state = 'ok'; } catch (e) { state = notes.length ? 'ok' : 'error'; if (older) msg.textContent = 'Could not load older notes. Try again.'; } paint();
 }
-
-// contenteditable -> a small structured document (never raw HTML)
-function mergeRuns(runs) {
-  const out = [];
-  runs.forEach((r) => {
-    const l = out[out.length - 1];
-    if (l && ['bold', 'italic', 'underline', 'color', 'font', 'size'].every((k) => (l[k] || null) === (r[k] || null))) l.text += r.text;
-    else out.push({ ...r });
-  });
-  return out;
+function card(n) {
+  const a = el('article', 'pin n-' + n.colour), p = el('p', 'n-text', n.text), f = el('footer'); if (n.avatar) { const i = el('img'); i.src = n.avatar; i.alt = ''; i.width = i.height = 26; i.loading = 'lazy'; f.append(i); }
+  f.append(el('b', '', n.name), el('time', '', ago(n.at))); a.append(p, f);
+  if (n.canDelete) { const x = el('button', 'n-del', 'Take down'); x.type = 'button'; x.setAttribute('aria-label', `Take down the note from ${n.name}`); x.onclick = async () => { if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'Sure?'; setTimeout(() => { x.dataset.sure = ''; x.textContent = 'Take down'; }, 3000); return; } try { if (Me.server) await Me.call('/api/messages/' + n.id, { method: 'DELETE' }); notes = notes.filter((m) => m !== n); if (!Me.server) LS.set(notes); window.PUP?.SND.play('tear'); paint(); } catch (e) { msg.textContent = e.message; } }; a.append(x); }
+  return a;
 }
-function readRich(root) {
-  const blocks = [];
-  let block = { align: 'left', runs: [] };
-  const flush = () => {
-    const runs = mergeRuns(block.runs.filter((r) => r.text));
-    if (runs.length) {
-      runs[0].text = runs[0].text.replace(/^\s+/, '');
-      runs[runs.length - 1].text = runs[runs.length - 1].text.replace(/\s+$/, '');
-    }
-    const kept = runs.filter((r) => r.text);
-    if (kept.length) blocks.push({ align: block.align, runs: kept });
-    block = { align: 'left', runs: [] };
-  };
-  function walk(node, st) {
-    if (node.nodeType === 3) {
-      const text = node.nodeValue.replace(/\u00a0/g, ' ').replace(/[\t\r\n]+/g, ' ');
-      if (text) block.runs.push({ ...st, text });
-      return;
-    }
-    if (node.nodeType !== 1) return;
-    const el = node;
-    if (el.tagName === 'BR') { flush(); return; }
-    const isBlock = BLOCK_TAGS.has(el.tagName);
-    if (isBlock && block.runs.length) flush();
-    const next = { ...st };
-    if (el.tagName === 'B' || el.tagName === 'STRONG') next.bold = true;
-    if (el.tagName === 'I' || el.tagName === 'EM') next.italic = true;
-    if (el.tagName === 'U') next.underline = true;
-    if (el.style) {
-      if (el.style.fontWeight === 'bold' || +el.style.fontWeight >= 600) next.bold = true;
-      if (el.style.fontStyle === 'italic') next.italic = true;
-      if ((el.style.textDecoration || '').includes('underline')) next.underline = true;
-    }
-    if (el.dataset) {
-      if (el.dataset.color) next.color = el.dataset.color;
-      if (el.dataset.font) next.font = el.dataset.font;
-      if (el.dataset.size) next.size = el.dataset.size;
-    }
-    if (isBlock) {
-      const al = el.style?.textAlign || el.getAttribute('align');
-      if (['left', 'center', 'right'].includes(al)) block.align = al;
-    }
-    [...el.childNodes].forEach((c) => walk(c, next));
-    if (isBlock) flush();
-  }
-  walk(root, {});
-  flush();
-  return { blocks: blocks.slice(0, 40) };
+function paint() {
+  const u = Me.user, open = !!u || !Me.server; form.hidden = !open; $('#w-gate').hidden = open; $('#w-gate p').textContent = Me.canLogin ? 'Log in with Twitch to pin a note. It goes up under your Twitch name.' : 'Twitch login is not set up on this site yet, so the wall is read-only.'; $('#w-login').hidden = !Me.canLogin;
+  $('#w-as').textContent = u ? `Pinning as ${u.name}` : 'Only you can see your notes for now. They stay in this browser.';
+  list.replaceChildren(...(notes.length ? notes.map(card) : [el('p', 'w-empty', state === 'loading' ? 'Getting the notes…' : state === 'error' ? 'The notes did not load. Close this and try again.' : 'Nothing pinned up yet. Yours can be the first.')])); more.hidden = !hasMore;
+  const y = $('#yd-notes'); y.replaceChildren(...notes.slice(0, 2).map((n) => { const p = el('p', 'yd-n n-' + n.colour); p.append(el('span', '', n.text), el('b', '', n.name)); return p; })); if (!notes.length && state === 'ok') y.append(el('p', 'yd-none', 'Nothing pinned up yet.')); subs.forEach((f) => f());
 }
-const plainOf = (rich) => rich.blocks.map((b) => b.runs.map((r) => r.text).join('')).join('\n').trim();
-
-function richHtml(m) {
-  if (!m.rich || !Array.isArray(m.rich.blocks) || !m.rich.blocks.length) return m.text ? `<p class="msg-text">${esc(m.text)}</p>` : '';
-  return `<div class="msg-rich">${m.rich.blocks.map((b) => {
-    const align = ['left', 'center', 'right'].includes(b.align) ? b.align : 'left';
-    return `<p style="text-align:${align}">${(b.runs || []).map((r) => {
-      const st = [];
-      if (/^#[0-9a-f]{6}$/i.test(r.color || '')) st.push(`color:${r.color}`);
-      if (FONT_CSS[r.font]) st.push(`font-family:${FONT_CSS[r.font]}`);
-      if (SIZE_CSS[r.size]) st.push(`font-size:${SIZE_CSS[r.size]}`);
-      if (r.bold) st.push('font-weight:800');
-      if (r.italic) st.push('font-style:italic');
-      if (r.underline) st.push('text-decoration:underline');
-      return `<span${st.length ? ` style="${st.join(';')}"` : ''}>${esc(r.text)}</span>`;
-    }).join('')}</p>`;
-  }).join('')}</div>`;
-}
-function cardHtml(m) {
-  const media = (m.media || []).map((f) => f.type.startsWith('video/')
-    ? `<video class="msg-media" src="${esc(f.url)}" controls playsinline preload="metadata" aria-label="${esc(f.name)}"></video>`
-    : `<img class="msg-media" src="${esc(f.url)}" alt="${esc(f.name)}" loading="lazy">`).join('');
-  return `<article class="msg-card" data-id="${esc(m.id)}"><div class="msg-top"><span class="msg-from">${esc(m.name)}</span><time datetime="${esc(m.createdAt)}">${esc(dateOf(m.createdAt))}</time></div>${richHtml(m)}${media ? `<div class="msg-media-grid">${media}</div>` : ''}</article>`;
-}
-function render(messages) {
-  list.innerHTML = messages.length ? messages.map(cardHtml).join('') : '<p class="wall-empty">No messages yet. Be the first to pin one up.</p>';
-}
-function showGate() {
-  boardUnlocked = false;
-  wall.classList.add('locked'); gate.hidden = false; list.hidden = true; head.hidden = true;
-  setTimeout(() => wallPass.focus(), 60);
-}
-function showWall() {
-  boardUnlocked = true;
-  wall.classList.remove('locked'); gate.hidden = true; list.hidden = false; head.hidden = false;
-}
-async function load() {
-  list.innerHTML = '<p class="wall-empty">Loading the board…</p>';
-  try {
-    const r = await apiFetch('/messages', { headers: { Accept: 'application/json' } });
-    const data = await r.json().catch(() => ({}));
-    if (r.status === 401) { setToken(''); showGate(); return; }
-    if (!r.ok) throw new Error(data.error || `The board answered ${r.status}.`);
-    render(data.messages || []);
-  } catch (e) {
-    list.innerHTML = '<p class="wall-empty">The board is not reachable. Start the Pupland server with <code>npm start</code>.</p>';
-  }
-}
-async function checkWall() {
-  try {
-    const r = await apiFetch('/wall');
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || 'Could not check the board.');
-    if (data.locked && !data.unlocked) { if (wallToken) setToken(''); showGate(); return; }
-    showWall(); await load();
-  } catch (e) {
-    list.innerHTML = '<p class="wall-empty">The board is not reachable. Start the Pupland server with <code>npm start</code>.</p>';
-  }
-}
-
-wallForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  wallNote.textContent = 'Checking…';
-  try {
-    const r = await fetch(`${API}/wall/unlock`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: wallPass.value }) });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || 'That password does not open the board.');
-    setToken(data.token || '');
-    wallPass.value = ''; wallNote.textContent = '';
-    showWall(); await load();
-    window.pupSound?.('coin');
-  } catch (err) { wallNote.textContent = err.message; window.pupSound?.('fail'); }
-});
-
-// toolbar: commands for weight/alignment, data-attribute spans for colour, font and size
-const saveSel = () => { const sel = getSelection(); if (sel.rangeCount && editor.contains(sel.anchorNode)) savedRange = sel.getRangeAt(0).cloneRange(); };
-document.addEventListener('selectionchange', saveSel);
-const restore = () => { if (!savedRange) return; const sel = getSelection(); sel.removeAllRanges(); sel.addRange(savedRange); };
-const wrap = (attrs) => {
-  editor.focus(); restore();
-  const sel = getSelection(); if (!sel.rangeCount || sel.isCollapsed) return;
-  const range = sel.getRangeAt(0), span = document.createElement('span');
-  Object.entries(attrs).forEach(([k, v]) => { span.dataset[k] = v; });
-  span.appendChild(range.extractContents()); range.insertNode(span);
-  const nr = document.createRange(); nr.selectNodeContents(span); sel.removeAllRanges(); sel.addRange(nr); savedRange = nr.cloneRange();
-};
-$$('button[data-cmd]', toolbar).forEach((b) => {
-  b.addEventListener('mousedown', (e) => e.preventDefault());
-  b.addEventListener('click', () => { editor.focus(); restore(); document.execCommand('styleWithCSS', false, true); document.execCommand(b.dataset.cmd, false, null); saveSel(); });
-});
-colourI.addEventListener('change', () => wrap({ color: colourI.value }));
-fontI.addEventListener('change', () => wrap({ font: fontI.value }));
-sizeI.addEventListener('change', () => wrap({ size: sizeI.value }));
-editor.addEventListener('paste', (e) => { e.preventDefault(); const text = e.clipboardData.getData('text/plain'); document.execCommand('insertText', false, text); });
-
-fileI.addEventListener('change', () => { chosen = [...fileI.files].slice(0, MAX_FILES); paintPreviews(); });
-previews.addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; chosen.splice(+b.dataset.rm, 1); fileI.value = ''; paintPreviews(); });
+const size = () => { const n = [...text.value.trim()].length; left.textContent = MAX - n; left.classList.toggle('over', n > MAX); return n; }; text.addEventListener('input', () => { size(); msg.textContent = ''; });
 form.addEventListener('submit', async (e) => {
-  e.preventDefault(); if (busy) return;
-  const name = nameI.value.trim() || 'Anonymous';
-  const rich = readRich(editor);
-  const text = plainOf(rich);
-  if (!text && !chosen.length) { note.textContent = 'Write something or add a file first.'; editor.focus(); return; }
-  if (text.length > MAX_TEXT) { note.textContent = `Messages are limited to ${MAX_TEXT} characters.`; return; }
-  if (chosen.some((f) => f.size > MAX_FILE)) { note.textContent = 'Each file must be 10 MB or smaller.'; return; }
-  busy = true; sendB.disabled = true; note.textContent = 'Pinning it up…';
-  try {
-    const media = await Promise.all(chosen.map(async (f) => ({ name: f.name, type: f.type, data: await b64(f) })));
-    const r = await apiFetch('/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, text, rich: text ? rich : null, media }) });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || 'The board did not take it.');
-    form.reset(); editor.innerHTML = ''; chosen = []; paintPreviews();
-    try { localStorage.setItem('puplandMsgName', name); } catch (e) {}
-    window.pupSound?.('win', 'R');
-    if (boardUnlocked) { note.textContent = 'Pinned! It is on the board.'; await load(); }
-    else note.textContent = 'Pinned! Enter the board password to see it.';
-  } catch (err) { note.textContent = err.message || 'Could not pin it up.'; window.pupSound?.('fail'); }
-  finally { busy = false; sendB.disabled = false; }
+  e.preventDefault(); const n = size(), colour = new FormData(form).get('colour') || 'pink', t = text.value.trim(); if (sending) return; if (!n) { msg.textContent = 'Write something first.'; text.focus(); return; } if (n > MAX) { msg.textContent = `That is ${n - MAX} characters too long.`; text.focus(); return; }
+  sending = true; $('#w-send').disabled = true; msg.textContent = '';
+  try { let o; if (Me.server) o = (await Me.call('/api/messages', { method: 'POST', body: { text: t, colour } })).note; else { o = { id: String(Date.now()), name: 'You', text: t, colour, at: Date.now(), canDelete: true }; LS.set([o, ...LS.get()].slice(0, 60)); }
+    notes = [o, ...notes]; text.value = ''; size(); paint(); msg.textContent = 'Pinned up.'; window.PUP?.SND.play('coin'); list.firstElementChild?.classList.add('fresh'); ['gatsby', 'tony'].forEach((k) => window.petAct?.(k, 'pet')); }
+  catch (er) { msg.textContent = er.status ? er.message : 'That did not send. Your note is still here, so try again.'; } sending = false; $('#w-send').disabled = false;
 });
-refreshB.addEventListener('click', load);
-
-if (!nameI.value) { try { nameI.value = localStorage.getItem('puplandMsgName') || ''; } catch (e) {} }
-checkWall();
+$('#w-login').onclick = Me.login; more.onclick = () => load(true); const open = () => { if (!box.open) box.showModal(); window.lenis?.stop(); load(); }; $('#yd-wall').onclick = () => { window.location.href = 'messages.html'; }; // the wall is a full page
+window.PupWall = { open, refresh: () => load(), latest: () => notes.slice(0, 7), on: (f) => subs.add(f) }; paint(); Me.ready.then(() => load()); setInterval(() => { if (!document.hidden && Me.server && (box.open || document.body.classList.contains('in-yard')) && !sending && notes.length <= 60) load(); }, 30000);
 })();
