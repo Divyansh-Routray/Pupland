@@ -65,7 +65,7 @@ tabs.forEach((t, n) => { t.onclick = () => pick(t.dataset.k); t.onkeydown = (e) 
 const openCol = (k) => { if (k) tab = k; render(); if (!box.open) box.showModal(); window.lenis?.stop(); };
 document.querySelectorAll('dialog.sheet').forEach((d) => { d.addEventListener('keydown', (e) => e.stopPropagation()); d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); $('.sheet-x', d).onclick = () => d.close(); d.addEventListener('close', () => { window.PupClip.stop(); only = null; if (!document.body.classList.contains('in-room')) window.lenis?.start(); }); });
 colB.onclick = faceB.onclick = () => openCol(); logB.onclick = $('#col-in').onclick = login; $('#col-out').onclick = () => { logout().then(render); };
-let sure = 0; $('#col-del').onclick = async (e) => { const b = e.currentTarget; if (Date.now() - sure > 5000) { sure = Date.now(); b.textContent = 'Press again to delete it all'; setTimeout(() => { b.textContent = 'Delete my data'; }, 5000); return; } try { await call('/api/me', { method: 'DELETE' }); LS.set(outKey(), null); user = null; out = []; startGuest(); render(); window.PupWall?.refresh(); toast('Your collection and notes are deleted.'); } catch (er) { toast(er.message); } };
+let sure = 0; $('#col-del').onclick = async (e) => { const b = e.currentTarget; if (Date.now() - sure > 5000) { sure = Date.now(); b.textContent = 'Press again to delete it all'; setTimeout(() => { b.textContent = 'Delete my data'; }, 5000); return; } try { await call('/api/me', { method: 'DELETE' }); LS.set(outKey(), null); user = null; out = []; startGuest(); render(); toast('Your collection is deleted.'); } catch (er) { toast(er.message); } };
 subs.add(paint); subs.add(() => { if (box.open) render(); });
 
 const ready = (async () => {

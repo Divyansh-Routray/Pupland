@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# local dev data (mongo dbpath, logs)
+.dev/

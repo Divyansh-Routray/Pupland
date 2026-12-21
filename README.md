@@ -30,10 +30,14 @@ so never edit it by hand, and always commit and upload it together with the page
 ## Message wall page
 The wall button in Gatsby and Tony's yard opens `messages.html`, the full message wall page: a shared board of
 formatted notes with gif/png/jpg/webp/webm/mp4 attachments. It talks to the small server in `server/index.js`,
-started with `npm start` (port `3000` by default; `PORT` changes it). Messages are kept in MongoDB when
+started with `npm start` (port `3000` by default; `PORT` changes it). `npm run dev` (`scripts/dev.sh`) runs the
+whole local environment instead: it starts MongoDB in a podman container (docker or a local `mongod` also work),
+waits for it, and runs the server against it; stopping the script removes the container (data stays in the
+`pupland-mongo-data` volume). Messages are kept in MongoDB when
 `MONGODB_URI` is set, and in memory otherwise; `MONGODB_DB` overrides the database name. Set `WALL_PASSWORD`
-to seal the board behind one password (posting stays open). The page's script is `src/wall-page.js`, and its
-styles live in `styles/style.css`.
+to seal the board behind one password (posting stays open). `npm run dev` defaults it to `pupland-dev` when it
+is unset (printed at startup) so the lock is visible locally; `WALL_PASSWORD=''` leaves the board open. The
+page's script is `src/wall-page.js`, and its styles live in `styles/style.css`.
 
 ## Collection and wall
 - Balloons (80), candy floss (20), clips and quotes are kept in the visitor's browser, and so are wall notes, petting and treats.

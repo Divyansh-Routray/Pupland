@@ -270,23 +270,9 @@
     <div class="yd-acts"><button class="btn2" id="p-gatsby" type="button">Pet Gatsby</button><button class="btn2" id="p-tony" type="button">Pet Tony</button><button class="btn1" id="t-gatsby" type="button">Bone for Gatsby</button><button class="btn1 teal" id="t-tony" type="button">Fish for Tony</button></div>
     <p class="yd-count"><b id="n-pets">0</b> pets and <b id="n-treats">0</b> treats <span id="yd-all"></span></p>
     <h3>Message wall</h3>
-    <div id="yd-notes"></div>
-    <button class="btn2" id="yd-wall" type="button">Open the message wall</button>
+    <a class="btn2" id="yd-wall" href="messages.html">Open the message wall</a>
   </div>
 </aside>
-
-<dialog class="sheet" id="wall" aria-labelledby="w-h">
-  <div class="sheet-in"><button class="sheet-x" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>
-    <h2 id="w-h">Message wall</h2>
-    <div class="w-write">
-      <form id="w-form" hidden><label class="sr" for="w-text">Your note</label><textarea id="w-text" rows="3" placeholder="Write a note for Pup, Gatsby or Tony"></textarea>
-        <div class="w-row"><div class="w-cols" role="radiogroup" aria-label="Paper colour"><label><input type="radio" name="colour" value="pink" checked><i class="n-pink"></i><span class="sr">Pink</span></label><label><input type="radio" name="colour" value="teal"><i class="n-teal"></i><span class="sr">Tiffany</span></label><label><input type="radio" name="colour" value="bone"><i class="n-bone"></i><span class="sr">Bone</span></label><label><input type="radio" name="colour" value="gold"><i class="n-gold"></i><span class="sr">Gold</span></label></div><span id="w-as"></span><span id="w-left" aria-label="Characters left">240</span><button class="btn1" id="w-send" type="submit">Pin it up</button></div></form>
-      <div id="w-gate" hidden><p></p><button class="btn1" id="w-login" type="button">Log in with Twitch</button></div>
-      <p id="w-msg" role="status"></p>
-    </div>
-    <div id="w-notes"></div><button class="btn2" id="w-more" type="button" hidden>Older notes</button>
-  </div>
-</dialog>
 
 <dialog class="sheet" id="col" aria-labelledby="col-who">
   <div class="sheet-in"><button class="sheet-x" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>

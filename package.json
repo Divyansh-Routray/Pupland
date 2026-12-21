@@ -1,6 +1,7 @@
 {
   "scripts": {
     "build": "bash scripts/build.sh",
+    "dev": "bash scripts/dev.sh",
     "start": "node server/index.js"
   },
   "dependencies": {
