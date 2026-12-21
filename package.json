@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "build": "bash scripts/build.sh"
+  },
   "dependencies": {
     "esbuild": "^0.28.2",
     "lenis": "^1.3.32",
