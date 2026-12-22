@@ -31,6 +31,12 @@ const SND = (() => {
   };
   const tone = (f, t0, dur, type = 'sine', vol = 0.4, f2) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.03); };
   const noise = (t0, dur, vol, fc = 1200, q = 0.8, type = 'bandpass') => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nbuf; fl.type = type; fl.frequency.value = fc; fl.Q.value = q; g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); s.connect(fl); fl.connect(g); g.connect(master); s.start(t0); s.stop(t0 + dur + 0.02); };
+  // an animal voice: a buzzy source through a moving mouth filter, so it reads as a meow or a bark, not a beep
+  const voice = (t0, dur, pitch, mouth, vol, type = 'sawtooth') => { const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = type; pitch.forEach(([d, v], i) => i ? o.frequency.exponentialRampToValueAtTime(v, t0 + d) : o.frequency.setValueAtTime(v, t0)); f.type = 'bandpass'; f.Q.value = 3; mouth.forEach(([d, v], i) => i ? f.frequency.exponentialRampToValueAtTime(v, t0 + d) : f.frequency.setValueAtTime(v, t0)); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.03); g.gain.setValueAtTime(vol, t0 + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(f); f.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05); };
+  // a purr: low rumble pulsing about 25 times a second, louder breathing in, softer breathing out
+  const purr = (t0, dur) => { const s = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain(), hum = ctx.createOscillator(), hg = ctx.createGain(); s.buffer = nbuf; s.loop = true; lp.type = 'lowpass'; lp.frequency.value = 380; lfo.frequency.value = 25; lg.gain.value = 0.5; am.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain); hum.type = 'triangle'; hum.frequency.value = 50; hg.gain.value = 0.25;
+    g.gain.setValueAtTime(0.0001, t0); const half = dur / 2; [[0, 0.75], [half, 0.4]].forEach(([d, v]) => { g.gain.exponentialRampToValueAtTime(v, t0 + d + 0.12); g.gain.exponentialRampToValueAtTime(v * 0.55, t0 + d + half * 0.8); }); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(lp); lp.connect(am); hum.connect(hg); hg.connect(am); am.connect(g); g.connect(master); [s, lfo, hum].forEach((n) => { n.start(t0); n.stop(t0 + dur + 0.05); }); };
   const play = (name, arg = 1) => {
     if (!on) return; try { ensure(); } catch (e) { return; } const t = ctx.currentTime;
     switch (name) {
@@ -39,7 +45,15 @@ const SND = (() => {
       case 'land': [784, 1175, 1568].forEach((f, i) => tone(f, t + i * 0.08, 0.4, 'triangle', 0.14)); break;
       case 'boom': tone(260, t, 0.5, 'sine', 0.08, 900); noise(t + 0.5, 0.7, 0.3, 380, 0.5, 'lowpass'); noise(t + 0.6, 0.8, 0.07, 6000, 0.5, 'highpass'); break;
       case 'squeak': tone(700 * arg, t, 0.12, 'triangle', 0.12, 980 * arg); noise(t, 0.16, 0.2, 1500, 0.5); break;
-      case 'purr': for (let i = 0; i < 7; i++) tone(52, t + i * 0.055, 0.05, 'sawtooth', 0.1); break;
+      case 'purr': purr(t, arg > 1 ? 1.9 : 1.3); break;
+      case 'meow': { const p = arg || 1; voice(t, 0.55, [[0, 520 * p], [0.18, 780 * p], [0.55, 430 * p]], [[0, 700], [0.2, 1500], [0.55, 900]], 0.32); break; }
+      case 'mrrp': voice(t, 0.2, [[0, 430], [0.2, 640]], [[0, 600], [0.2, 1300]], 0.24); voice(t + 0.06, 0.12, [[0, 640], [0.12, 700]], [[0, 1300], [0.12, 1500]], 0.0001); noise(t, 0.2, 0.06, 300, 0.7, 'lowpass'); break;
+      case 'woof': voice(t, 0.17, [[0, 300], [0.05, 340], [0.17, 190]], [[0, 1100], [0.17, 600]], 0.5, 'sawtooth'); noise(t, 0.09, 0.35, 900, 0.9); break;
+      case 'arf': [0, 0.17].forEach((d, i) => { voice(t + d, 0.11, [[0, 520 + i * 60], [0.04, 600 + i * 60], [0.11, 360]], [[0, 1500], [0.11, 900]], 0.38, 'sawtooth'); noise(t + d, 0.06, 0.22, 1600, 0.9); }); break;
+      case 'whine': { const o = ctx.createOscillator(), g = ctx.createGain(), v = ctx.createOscillator(), vg = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(900, t); o.frequency.linearRampToValueAtTime(1350, t + 0.35); o.frequency.linearRampToValueAtTime(1050, t + 0.6); v.frequency.value = 9; vg.gain.value = 40; v.connect(vg); vg.connect(o.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.13, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62); o.connect(g); g.connect(master); o.start(t); v.start(t); o.stop(t + 0.65); v.stop(t + 0.65); break; }
+      case 'pant': for (let i = 0; i < 6; i++) noise(t + i * 0.16, 0.11, i % 2 ? 0.1 : 0.16, i % 2 ? 1900 : 1300, 0.9); break;
+      case 'chomp': for (let i = 0; i < 3; i++) { noise(t + i * 0.15, 0.07, 0.4, 700, 1.2, 'lowpass'); tone(150, t + i * 0.15, 0.06, 'triangle', 0.12, 90); } break;
+      case 'happy': [659, 880, 1175].forEach((f, i) => tone(f, t + i * 0.07, 0.22, 'triangle', 0.1)); break;
       case 'yip': tone(430, t, 0.09, 'triangle', 0.2, 760); tone(760, t + 0.07, 0.08, 'triangle', 0.16, 480); break;
       case 'tick': tone(1500, t, 0.045, 'triangle', 0.18); break;
       case 'pop': tone(480 * arg, t, 0.13, 'sine', 0.45, 900 * arg); break;
