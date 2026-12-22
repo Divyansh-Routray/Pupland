@@ -77,7 +77,7 @@ function setActive(i) {
 document.querySelectorAll('[data-next]').forEach((b) => b.addEventListener('click', () => scrollToStop(+b.dataset.next)));
 
 // ── going in: straight ahead through the doorway, or up to the counter, while the room fades in. Coming out is the same walk backwards ──
-const DOOR = { arcade: [1.3, 1.45, -2], cinema: [1.3, 1.45, -2], wrapped: [1.1, 1.5, -3], balloon: [3.1, 2.0, 0], floss: [3.1, 2.0, 0], range: [3.3, 2.0, -1], quotes: [4.1, 1.9, 2.4, 0.6], stats: [2.6, 3.1, 0] }; // how far from the stall's middle to stop, eye height, and where to look
+const DOOR = { arcade: [1.3, 1.45, -2], cinema: [1.3, 1.45, -2], wrapped: [1.1, 1.5, -3], balloon: [3.1, 2.0, 0], floss: [3.1, 2.0, 0], range: [3.3, 2.0, -1], quotes: [4.1, 1.9, 2.4, 0.6], stats: [2.6, 3.1, 0], looks: [3.1, 2.0, 0] }; // how far from the stall's middle to stop, eye height, and where to look
 const doorOf = (id) => { const s = ST(id), [z, y, lz, ly] = DOOR[id], out = id === 'wrapped' ? (q) => BIG + q : (q) => RING - q, d = dir(s.a); return { p: d.clone().multiplyScalar(out(z)).setY(y), t: d.clone().multiplyScalar(out(lz)).setY(ly ?? y) }; };
 const fade = (el, on) => el.animate({ opacity: on ? [0, 1] : [1, 0] }, { duration: reduce ? 1 : on ? 420 : 300, easing: 'ease-out', fill: 'forwards' });
 function openRoom() { const p = $('#room-' + room); p.scrollTop = 0; p.setAttribute('aria-hidden', 'false'); [...p.querySelectorAll('.ri > *')].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 6))); p.classList.add('on', 'show'); fade(p, true); window.onRoom?.(room); setTimeout(() => p.querySelector('.leave')?.focus?.({ preventScroll: true }), 450); }
@@ -119,7 +119,7 @@ const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), boxes = [];
 const hits = (e, list) => { mouse.set(e.clientX / W * 2 - 1, -(e.clientY / H) * 2 + 1); ray.setFromCamera(mouse, camera); return ray.intersectObjects(list, false)[0]?.object.userData || null; };
 function standIns() { STALLS.forEach((s) => { const big = s.id === 'wrapped', m = new THREE.Mesh(big ? new THREE.CylinderGeometry(3, BIG + 0.4, 6, 12) : new THREE.BoxGeometry(s.id === 'pets' ? 7 : 5.6, 4.8, 4)); m.position.set(0, big ? 3 : 2.4, 0); m.visible = false; m.userData.stall = s.id; s.group.add(m); m.updateMatrixWorld(true); boxes.push(m); }); }
 let stroke = null, moved = null;
-canvas.addEventListener('pointerdown', (e) => { if (yardT < 1 || !yardOn) return; const h = hits(e, petHits); if (h?.pet) { stroke = { x: e.clientX, y: e.clientY, d: 0 }; view.hand = e.clientX / W * 2 - 1; canvas.setPointerCapture(e.pointerId); window.onPet?.(h.pet, true); } else if (h?.wall) { e.preventDefault(); window.PupWall?.open(); } });
+canvas.addEventListener('pointerdown', (e) => { if (yardT < 1 || !yardOn) return; const h = hits(e, petHits); if (h?.pet) { stroke = { x: e.clientX, y: e.clientY, d: 0 }; view.hand = e.clientX / W * 2 - 1; canvas.setPointerCapture(e.pointerId); window.onPet?.(h.pet, true); } else if (h?.wall) { e.preventDefault(); window.location.href = 'messages.html'; } });
 canvas.addEventListener('pointermove', (e) => { moved = e; }); for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { stroke = null; });
 canvas.addEventListener('click', (e) => { if (room || trans || lift) return; const id = hits(e, boxes)?.stall; if (!id) return; const i = STALLS.findIndex((s) => s.id === id) + 1; if (i === active) enter(id); else scrollToStop(i); });
 function pointer() { // at most once a frame

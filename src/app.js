@@ -1,4 +1,4 @@
-// The page itself: stalls you play, the collection, the message wall. Bundled into build/app.js by scripts/build.sh.
+// The page itself: stalls you play, the collection, the message wall link. Bundled into build/app.js by scripts/build.sh.
 import './data.js'; // clips, quotes and numbers: edit this one to add content
 import '../sakuga.js';
 import './stats.js';
@@ -7,4 +7,4 @@ import './account.js';
 import './rooms.js';
 import './stands.js';
 import './pets.js';
-import './wall.js';
+import './looks.js';

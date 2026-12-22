@@ -7,7 +7,10 @@ window.CONFIG = {
     longest: '48h', // I think the pupathon was 48 hours technically but it was split up due to having to restart the stream
     day: 'Sunday', // day of the week with the most streams
     panic: 264, // from !panic
-    week: [30, 28, 35, 40, 78, 56, 22],
+    week: [30, 28, 35, 40, 78, 56, 22], // streams on each weekday, Monday first
+    months: null, // hours streamed each month, January first, 12 numbers from TwitchTracker. null hides the busiest-month slide
+    games: null, // how many different games and categories were streamed. null leaves it out
+    // Wrapped never shows viewers, followers or subs: only time live, games, days and moments.
     moments: ['The 3AM panic', 'Impossible comeback', 'The chair slip'],
     top: [
       ['Just Chatting', 410],
@@ -17,6 +20,18 @@ window.CONFIG = {
       ['Party Game', 120],
     ],
   },
+  // Pup's looks: the models shown in the gallery booth and in Wrapped. Files are in assets/looks; rename them freely.
+  looks: [
+    { src: 'assets/looks/look1.webp', name: 'The classic' },
+    { src: 'assets/looks/look2.webp', name: 'Glasses on' },
+    { src: 'assets/looks/look3.webp', name: 'Bat hoodie' },
+    { src: 'assets/looks/look4.webp', name: 'Festive scarf' },
+    { src: 'assets/looks/look5.webp', name: 'Chibi' },
+    { src: 'assets/looks/look6.webp', name: 'Chibi, big eyes' },
+    { src: 'assets/looks/look7.webp', name: 'Teal bob' },
+    { src: 'assets/looks/look8.webp', name: 'Brown waves' },
+    { src: 'assets/looks/look9.webp', name: 'Black hoodie' },
+  ],
   channel: 'profoundpup',
   submitUrl: 'https://www.twitch.tv/profoundpup',
   newDays: 14,

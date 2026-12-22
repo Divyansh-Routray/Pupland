@@ -29,6 +29,16 @@ function stand(b, at, { stripe, wall, edge, trim, skirt, name, art }) {
 }
 
 const builders = {
+  looks(g, b, at) { // Pup's looks: a small portrait booth. Three frames on the back wall take turns showing every model
+    stand(b, at, { stripe: ['#81d8d0', '#1c1622'], wall: glowWall('#4a2c5c', '#120c18', (c, w, h) => { c.globalAlpha = 0.3; c.fillStyle = '#ff5c9f'; for (let i = 0; i < 14; i++) { c.beginPath(); c.arc(rnd(i) * w, rnd(i + 5) * h * 0.8, 3 + rnd(i + 9) * 3, 0, TAU); c.fill(); } c.globalAlpha = 1; }), edge: COL.pink, trim: '#f3edef', skirt: darkM, name: 'Pup\u2019s looks' });
+    const pics = (window.CONFIG?.looks || []).map((l) => Object.assign(new Image(), { src: l.src }));
+    [-1.55, 0, 1.55].forEach((x, k) => {
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 320; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; let n = k;
+      const paint = () => { const c = cv.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 320); gr.addColorStop(0, '#46285a'); gr.addColorStop(1, '#140d1b'); c.fillStyle = gr; c.fillRect(0, 0, 256, 320); const im = pics[n % pics.length]; if (im?.complete && im.naturalWidth) { const s = Math.min(236 / im.naturalWidth, 300 / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; c.drawImage(im, 128 - w / 2, 320 - h, w, h); } t.needsUpdate = true; };
+      pics.forEach((im) => im.addEventListener('load', paint)); paint(); if (pics.length > 3) setInterval(() => { n += 3; paint(); }, 4200 + k * 900);
+      b.gloss(G.box(1.34, 1.7, 0.08, 0.02), COL.gold, x, 2.18, -1.46); b.skin(lit(t), G.plane(1.16, 1.5), x, 2.18, -1.41);
+    });
+  },
   arcade(g, b, at) { // an old picture-palace front: a stepped crown, neon tubes and a doorway you can see into
     const W = skin(planks('#2f7f7a', 9)), dark = '#16323a', in1 = lit(glowWall('#7d3f86', '#1a0f26', (c, w, h) => { c.fillStyle = 'rgba(255,92,159,.5)'; c.fillRect(0, h * 0.2, w, 4); c.fillStyle = 'rgba(129,216,208,.5)'; c.fillRect(0, h * 0.24, w, 3); for (let i = 0; i < 34; i++) { c.fillStyle = ['#ff5c9f', '#81d8d0', '#ffd08a'][i % 3]; c.globalAlpha = 0.6; c.fillRect(rnd(i) * w, h * 0.32 + rnd(i + 40) * h * 0.5, 4, 4); } c.globalAlpha = 1; }));
     b.skin(W, G.box(5.4, 3.7, 0.2, 0), 0, 1.85, -2.3); both((s) => b.skin(W, G.box(0.2, 3.7, 4, 0), s * 2.6, 1.85, -0.4).skin(W, G.box(1.4, 3.7, 0.24, 0), s * 2.0, 1.85, 1.6)); b.skin(W, G.box(2.7, 1.25, 0.24, 0), 0, 3.075, 1.6);
@@ -128,12 +138,12 @@ const builders = {
     [[-1.45, 2.35, '#5fbdb5'], [1.45, 2.35, '#e0568c']].forEach(([x, z, c]) => b.gloss(G.lathe([[0.34, 0], [0.27, 0.17], [0.23, 0.18], [0.2, 0.08], [0, 0.08]], 28), c, x, 0.17, z).matte(G.disc(0.21, 22), '#6b3f38', x, 0.3, z, [-Math.PI / 2, 0, 0]));
     // the message wall: real notes, repainted whenever someone pins one up
     both((s) => b.skin(darkM, G.box(0.3, 5.4, 0.3, 0), s * 3.05, 2.7, -3.2).gloss(G.ball(0.22, 18), COL.gold, s * 3.05, 5.52, -3.2)); b.gloss(G.box(6.5, 3.5, 0.22, 0.08), COL.pinkD, 0, 3.45, -3.2);
-    const PAPER = { pink: '#ff9cc4', teal: '#9fe6df', bone: '#f3edef', gold: '#ffd08a' }, W = window.PupWall, face = tex(1240, 640, (c, w, h) => {
-      c.fillStyle = '#2a1d26'; c.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { c.fillStyle = i % 2 ? 'rgba(255,220,190,.05)' : 'rgba(0,0,0,.14)'; c.fillRect(rnd(i) * w, rnd(i + 0.5) * h, 3, 3); } c.fillStyle = COL.pink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 92px ${FONT}`; c.fillText('Message wall', w / 2, 62); const ns = W?.latest() || [], n = Math.max(ns.length, 6);
+    const PAPER = { pink: '#ff9cc4', teal: '#9fe6df', bone: '#f3edef', gold: '#ffd08a' }, face = tex(1240, 640, (c, w, h) => {
+      c.fillStyle = '#2a1d26'; c.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { c.fillStyle = i % 2 ? 'rgba(255,220,190,.05)' : 'rgba(0,0,0,.14)'; c.fillRect(rnd(i) * w, rnd(i + 0.5) * h, 3, 3); } c.fillStyle = COL.pink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 92px ${FONT}`; c.fillText('Message wall', w / 2, 62); const ns = [], n = 6;
       for (let i = 0; i < Math.min(n, 7); i++) { const o = ns[i], col = i % 4, row = Math.floor(i / 4), pw = 268, ph = 226, x = 44 + pw / 2 + col * 294 + (row ? 146 : 0), y = 128 + ph / 2 + row * 250; c.save(); c.translate(x, y); c.rotate([-0.035, 0.03, -0.015, 0.04, 0.025, -0.04, 0.02][i]); c.globalAlpha = o ? 1 : 0.22; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 12; c.shadowOffsetY = 6; c.fillStyle = PAPER[o?.colour] || PAPER[['pink', 'teal', 'bone', 'gold'][i % 4]]; c.fillRect(-pw / 2, -ph / 2, pw, ph); c.shadowColor = 'transparent'; c.globalAlpha = 1;
         if (o) { c.fillStyle = COL.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = `700 27px ${UI}`; const ls = ['']; o.text.replace(/\s+/g, ' ').split(' ').forEach((q) => { const t = (ls.at(-1) + ' ' + q).trim(); if (c.measureText(t).width > pw - 34 && ls.at(-1)) ls.push(q); else ls[ls.length - 1] = t; }); ls.slice(0, 5).forEach((t, k) => c.fillText(k === 4 && ls.length > 5 ? t + '…' : t, -pw / 2 + 17, -ph / 2 + 52 + k * 31, pw - 34)); c.font = `700 22px ${UI}`; c.fillStyle = 'rgba(13,10,17,.66)'; c.fillText(o.name, -pw / 2 + 17, ph / 2 - 16, pw - 34); }
         c.fillStyle = COL.pinkD; c.beginPath(); c.arc(0, -ph / 2 + 10, 9, 0, TAU); c.fill(); c.restore(); } }, { words: true });
-    W?.on(() => face.userData.repaint()); b.skin(lit(face), G.plane(6.2, 3.2), 0, 3.45, -3.075); const hitWall = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.4)); hitWall.position.set(0, 3.45, -3.05); hitWall.visible = false; hitWall.userData.wall = true; g.add(hitWall); o.userData.wallHit = hitWall;
+    b.skin(lit(face), G.plane(6.2, 3.2), 0, 3.45, -3.075); const hitWall = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.4)); hitWall.position.set(0, 3.45, -3.05); hitWall.visible = false; hitWall.userData.wall = true; g.add(hitWall); o.userData.wallHit = hitWall;
     row(11, -3.1, 3.1, (x, i) => addBulb(at(x, 5.3, -3.03), i % 2 ? 2 : 0)); o.userData.yard = g;
   },
   cinema(g, b, at) { // a brick picture house: marquee, blade sign, glass doors standing open
@@ -209,7 +219,7 @@ function popcorn(a) { // a popcorn cart in one of the gaps
 
 export async function buildStalls(breathe) {
   for (const s of RINGED) { const g = new THREE.Group(); s.a = ang(s.at); g.position.copy(dir(s.a).multiplyScalar(RING)); g.lookAt(0, 0, 0); scene.add(g); g.updateMatrixWorld(); s.group = g; s.front = dir(s.a).multiplyScalar(FACE); builders[s.id](g, new Part(g), local(g)); if (LANTERNS[s.id]) both((k) => lantern(s, k)); await breathe(); }
-  bigTop(); await breathe(); popcorn(ang(2) + TAU / 10);
+  bigTop(); await breathe(); // the popcorn cart's old gap now holds Pup's looks
   // bunting from the big top to the lantern posts, and from stall to stall behind them
   const apex = vec(0, 7.15, 0); RINGED.forEach((s, i) => { if (LANTERNS[s.id]) bunting(apex.clone().add(dir(s.a + 0.26).multiplyScalar(0.5)), postAt(s.a, 1).setY(3.75), 20, 1.0, i); const n = RINGED[(i + 1) % RINGED.length], from = dir(s.a + 0.215).multiplyScalar(FACE + 1).setY(3.9), to = dir(n.a - 0.215).multiplyScalar(FACE + 1).setY(3.9), len = from.distanceTo(to); bunting(from, to, Math.max(4, Math.round(len * 1.3)), Math.min(0.7, len * 0.08), i + 2); });
 }
