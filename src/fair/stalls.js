@@ -29,6 +29,16 @@ function stand(b, at, { stripe, wall, edge, trim, skirt, name, art }) {
 }
 
 const builders = {
+  looks(g, b, at) { // Pup's looks: a small portrait booth. Three frames on the back wall take turns showing every model
+    stand(b, at, { stripe: ['#81d8d0', '#1c1622'], wall: glowWall('#4a2c5c', '#120c18', (c, w, h) => { c.globalAlpha = 0.3; c.fillStyle = '#ff5c9f'; for (let i = 0; i < 14; i++) { c.beginPath(); c.arc(rnd(i) * w, rnd(i + 5) * h * 0.8, 3 + rnd(i + 9) * 3, 0, TAU); c.fill(); } c.globalAlpha = 1; }), edge: COL.pink, trim: '#f3edef', skirt: darkM, name: 'Pup\u2019s looks' });
+    const pics = (window.CONFIG?.looks || []).map((l) => Object.assign(new Image(), { src: l.src }));
+    [-1.55, 0, 1.55].forEach((x, k) => {
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 320; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; let n = k;
+      const paint = () => { const c = cv.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 320); gr.addColorStop(0, '#46285a'); gr.addColorStop(1, '#140d1b'); c.fillStyle = gr; c.fillRect(0, 0, 256, 320); const im = pics[n % pics.length]; if (im?.complete && im.naturalWidth) { const s = Math.min(236 / im.naturalWidth, 300 / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; c.drawImage(im, 128 - w / 2, 320 - h, w, h); } t.needsUpdate = true; };
+      pics.forEach((im) => im.addEventListener('load', paint)); paint(); if (pics.length > 3) setInterval(() => { n += 3; paint(); }, 4200 + k * 900);
+      b.gloss(G.box(1.34, 1.7, 0.08, 0.02), COL.gold, x, 2.18, -1.46); b.skin(lit(t), G.plane(1.16, 1.5), x, 2.18, -1.41);
+    });
+  },
   arcade(g, b, at) { // an old picture-palace front: a stepped crown, neon tubes and a doorway you can see into
     const W = skin(planks('#2f7f7a', 9)), dark = '#16323a', in1 = lit(glowWall('#7d3f86', '#1a0f26', (c, w, h) => { c.fillStyle = 'rgba(255,92,159,.5)'; c.fillRect(0, h * 0.2, w, 4); c.fillStyle = 'rgba(129,216,208,.5)'; c.fillRect(0, h * 0.24, w, 3); for (let i = 0; i < 34; i++) { c.fillStyle = ['#ff5c9f', '#81d8d0', '#ffd08a'][i % 3]; c.globalAlpha = 0.6; c.fillRect(rnd(i) * w, h * 0.32 + rnd(i + 40) * h * 0.5, 4, 4); } c.globalAlpha = 1; }));
     b.skin(W, G.box(5.4, 3.7, 0.2, 0), 0, 1.85, -2.3); both((s) => b.skin(W, G.box(0.2, 3.7, 4, 0), s * 2.6, 1.85, -0.4).skin(W, G.box(1.4, 3.7, 0.24, 0), s * 2.0, 1.85, 1.6)); b.skin(W, G.box(2.7, 1.25, 0.24, 0), 0, 3.075, 1.6);
@@ -209,7 +219,7 @@ function popcorn(a) { // a popcorn cart in one of the gaps
 
 export async function buildStalls(breathe) {
   for (const s of RINGED) { const g = new THREE.Group(); s.a = ang(s.at); g.position.copy(dir(s.a).multiplyScalar(RING)); g.lookAt(0, 0, 0); scene.add(g); g.updateMatrixWorld(); s.group = g; s.front = dir(s.a).multiplyScalar(FACE); builders[s.id](g, new Part(g), local(g)); if (LANTERNS[s.id]) both((k) => lantern(s, k)); await breathe(); }
-  bigTop(); await breathe(); popcorn(ang(2) + TAU / 10);
+  bigTop(); await breathe(); // the popcorn cart's old gap now holds Pup's looks
   // bunting from the big top to the lantern posts, and from stall to stall behind them
   const apex = vec(0, 7.15, 0); RINGED.forEach((s, i) => { if (LANTERNS[s.id]) bunting(apex.clone().add(dir(s.a + 0.26).multiplyScalar(0.5)), postAt(s.a, 1).setY(3.75), 20, 1.0, i); const n = RINGED[(i + 1) % RINGED.length], from = dir(s.a + 0.215).multiplyScalar(FACE + 1).setY(3.9), to = dir(n.a - 0.215).multiplyScalar(FACE + 1).setY(3.9), len = from.distanceTo(to); bunting(from, to, Math.max(4, Math.round(len * 1.3)), Math.min(0.7, len * 0.08), i + 2); });
 }

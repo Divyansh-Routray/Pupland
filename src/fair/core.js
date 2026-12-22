@@ -19,7 +19,7 @@ export const COL = {
 
 // ── stalls (order = tour order). `at` is the place on the ring, in fifths of a turn ──
 export const STALLS = [
-  { id: 'arcade', at: 0 }, { id: 'balloon', at: 0.5 }, { id: 'range', at: 1 }, { id: 'floss', at: 1.5 }, { id: 'quotes', at: 2 }, { id: 'stats', at: 3 }, { id: 'pets', at: 3.5 }, { id: 'cinema', at: 4 },
+  { id: 'arcade', at: 0 }, { id: 'balloon', at: 0.5 }, { id: 'range', at: 1 }, { id: 'floss', at: 1.5 }, { id: 'quotes', at: 2 }, { id: 'looks', at: 2.5 }, { id: 'stats', at: 3 }, { id: 'pets', at: 3.5 }, { id: 'cinema', at: 4 },
   { id: 'wrapped' }, // the big top, in the middle: always last
 ];
 export const ST = (id) => STALLS.find((s) => s.id === id), RINGED = STALLS.slice(0, -1);
