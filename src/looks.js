@@ -90,24 +90,51 @@ crank.addEventListener('pointermove', (e) => { if (!held || held === 'auto') ret
 const drop = () => { if (!held || held === 'auto') return; const m = held.moved; held = null; if (m < 14) auto(); else if (ang > 0 && ang < 360) $('#gk-tip').textContent = 'Keep going, all the way round'; }; crank.addEventListener('pointerup', drop); crank.addEventListener('pointercancel', drop);
 crank.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auto(); } }); go.addEventListener('click', auto);
 
-// ── the reveal: three taps crack the capsule, and the look rises out ──
-const egg = $('#gk-open'), hit = $('#gk-hit'); let taps = 0, won = null;
+// ── the reveal: pull the capsule apart. The lid follows your hand on a spring, light spills out of the gap, and past a point it bursts open. Tapping or pressing Enter works it loose a bit at a time ──
+const egg = $('#gk-open'), hit = $('#gk-hit'), lidEl = $('.gk-h.t', egg), backEl = $('.gk-h.b', egg), frontEl = $('.gk-h.f', egg), gift = $('.gk-gift', egg), beam = $('.gk-beam', rev), flash = $('.gk-flash', rev);
+let won = null, gap = 0, gv = 0, hold = 0, pull = null, twist = 0, notchG = 0, spin = 0, lastG = 0;
 function grab() {
-  if (prize < 0) return; const i = prize, fresh = !owned(i); prize = -1; ball.hidden = true; taps = 0;
+  if (prize < 0) return; const i = prize, fresh = !owned(i); prize = -1; ball.hidden = true;
   const res = ME()?.add('look', id(i)), n = res?.n || times(i) || 1; won = { i, fresh };
   rev.style.setProperty('--c', COLS[i % COLS.length]); $('#gk-img').src = L[i].src; $('#gk-name').textContent = L[i].name;
   $('#gk-tag').textContent = fresh ? 'New look!' : 'Got it again'; $('#gk-tag').classList.toggle('dup', !fresh); $('#gk-sub').textContent = fresh ? `Look ${i + 1} of ${L.length}` : `You have this one ×${n}`;
-  rev.classList.remove('on', 'split'); egg.dataset.n = 0; void rev.offsetWidth; rev.classList.add('on'); rev.setAttribute('aria-hidden', 'false'); hit.textContent = 'Tap it open'; snd('whoosh'); egg.focus({ preventScroll: true });
+  [lidEl, backEl, frontEl, gift].forEach((e) => e.getAnimations().forEach((q) => q.cancel())); gap = gv = hold = twist = notchG = 0; pull = null; pose(0);
+  rev.classList.remove('on', 'split'); void rev.offsetWidth; rev.classList.add('on'); rev.setAttribute('aria-hidden', 'false'); hit.textContent = 'Pull it open'; snd('whoosh'); egg.focus({ preventScroll: true });
+  cancelAnimationFrame(spin); lastG = 0; spin = requestAnimationFrame(strain);
 }
-function tap() {
-  if (!won || taps >= 3) return; taps++; egg.dataset.n = taps; egg.classList.remove('bump'); void egg.offsetWidth; egg.classList.add('bump'); snd(taps < 3 ? 'press' : 'pop', 1); const r = egg.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (fx.kira && !reduce) fx.kira(x + (Math.random() - 0.5) * 120, y + (Math.random() - 0.5) * 120, { r: 12 });
-  hit.textContent = ['', 'It is cracking…', 'One more!', ''][taps]; if (taps < 3) return; const { i, fresh } = won; won = null;
-  setTimeout(() => { rev.classList.add('split'); snd(fresh ? 'win' : 'coin', 'SR'); if (fx.burst && !reduce) { fx.burst(x, y, { r: 140, spikes: 18 }); if (fresh && fx.shards) fx.shards(x, y, { n: 26, speed: 480, size: 9, life: 1.3, arc: 6.28, grav: 420 }); if (fresh) for (let k = 0; k < 7; k++) fx.later(k * 70, () => fx.kira(x + (Math.random() - 0.5) * 300, y + (Math.random() - 0.5) * 260, { r: 13 })); } }, reduce ? 30 : 200);
+function pose(t) { // where everything sits for the present gap
+  const g = Math.max(0, gap), shiver = reduce ? 0 : Math.sin(t / 26) * g * g * 3.2, float = reduce ? 0 : Math.sin(t / 620) * 5 * (1 - Math.min(1, g * 3));
+  lidEl.style.transform = `translate(${twist * 26 + shiver}px,${float - g * 74}px) rotate(${twist * 16 + g * 5}deg)`;
+  backEl.style.transform = frontEl.style.transform = `translate(${-shiver * 0.6}px,${float + g * 20}px) rotate(${-twist * 5}deg)`;
+  gift.style.transform = `translate(-50%,${float + 14 - g * 60}px) rotate(${twist * 7}deg)`; gift.style.opacity = Math.min(1, g * 6);
+  beam.style.opacity = Math.min(0.85, g * 1.1); beam.style.transform = `translateY(${float}px) scale(${0.35 + g * 0.8})`;
+}
+function strain(t) {
+  if (!won) return; const dt = Math.min(0.033, (t - (lastG || t)) / 1000); lastG = t; const aim = pull ? Math.max(hold, pull.want) : hold;
+  gv += ((aim - gap) * 190 - gv * 17) * dt; gap += gv * dt; twist += ((pull ? pull.side : 0) - twist) * Math.min(1, dt * 12); pose(t);
+  const k = Math.floor(gap * 8); if (k > notchG) snd('tick'); notchG = Math.max(k, notchG - (k < notchG ? 1 : 0));
+  if (gap > 0.93) return burst(); spin = requestAnimationFrame(strain);
+}
+const at0 = (e) => ({ x: e.clientX, y: e.clientY });
+egg.addEventListener('pointerdown', (e) => { if (!won) return; egg.setPointerCapture(e.pointerId); pull = { ...at0(e), want: hold, side: 0, far: 0, from: hold }; egg.classList.add('held'); snd('press'); });
+egg.addEventListener('pointermove', (e) => { if (!pull) return; const dx = e.clientX - pull.x, dy = e.clientY - pull.y, d = Math.hypot(dx, dy); pull.far = Math.max(pull.far, d); const u = Math.min(1.1, d / 190); pull.want = Math.min(1.05, pull.from + u * (1.15 - 0.25 * u)); pull.side = Math.max(-1, Math.min(1, dx / 170)); if (d > 30) hit.textContent = pull.want > 0.6 ? 'Almost!' : 'Keep pulling'; });
+const letGo = () => { if (!pull) return; const tapd = pull.far < 10; hold = tapd ? Math.min(1.05, hold + 0.36) : Math.max(hold, Math.min(0.6, pull.want * 0.55)); if (tapd) { gv += 2.2; snd('pop', 0.8 + hold * 0.4); } pull = null; egg.classList.remove('held'); if (won) hit.textContent = hold > 0.6 ? 'One more!' : 'Pull it open'; };
+egg.addEventListener('pointerup', letGo); egg.addEventListener('pointercancel', letGo);
+egg.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && won) { e.preventDefault(); hold = Math.min(1.05, hold + 0.36); gv += 2.2; snd('pop', 0.8 + hold * 0.4); } });
+function burst() {
+  const { i, fresh } = won; won = null; pull = null; egg.classList.remove('held'); const r = egg.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, side = twist < 0 ? -1 : 1;
+  rev.classList.add('split'); snd('pop', 1.2); snd(fresh ? 'win' : 'coin', 'SR'); beam.style.opacity = 0;
+  if (!reduce) {
+    const toss = (el, dx, up, turn, ms) => { const m = getComputedStyle(el).transform, K = 14, fr = []; for (let k = 0; k <= K; k++) { const u = k / K; fr.push({ transform: `translate(${dx * u}px,${-up * 4 * u * (1 - u) + innerHeight * 0.75 * u * u}px) ${m === 'none' ? '' : m} rotate(${turn * u}deg)`, opacity: u < 0.75 ? 1 : (1 - u) * 4 }); } el.animate(fr, { duration: ms, easing: 'linear', fill: 'forwards' }); };
+    toss(lidEl, side * innerWidth * 0.3, innerHeight * 0.34, side * 420, 1150); toss(backEl, -side * innerWidth * 0.22, innerHeight * 0.08, -side * 260, 950); toss(frontEl, -side * innerWidth * 0.22, innerHeight * 0.08, -side * 260, 950);
+    gift.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); flash.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 0.95 }, { transform: 'translate(-50%,-50%) scale(5)', opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.1,.7,.3,1)' });
+    if (fresh && fx.shards) fx.shards(x, y, { n: 24, speed: 460, size: 9, life: 1.3, arc: 6.28, grav: 420 }); if (fresh && fx.kira) for (let k = 0; k < 6; k++) fx.later(150 + k * 90, () => fx.kira(x + (Math.random() - 0.5) * 340, y + (Math.random() - 0.5) * 300, { r: 13 }));
+  }
   const total = paintShelf(i); reset(); $('#gk-tip').textContent = total === L.length ? 'Every look collected!' : TIP; setTimeout(() => say(fresh ? 'A new one!' : 'Again? Aww'), 700);
   if (fresh && total === L.length) setTimeout(() => { snd('gold'); if (fx.shards && !reduce) fx.shards(innerWidth / 2, innerHeight / 3, { n: 40, speed: 520, size: 10, life: 1.6, arc: 6.28, grav: 420 }); }, 1300);
   setTimeout(() => $('#gk-again').focus({ preventScroll: true }), 900);
 }
-ball.addEventListener('click', grab); egg.addEventListener('click', tap);
+ball.addEventListener('click', grab);
 const closeRev = () => { if (!rev.classList.contains('on')) return false; if (won) { paintShelf(won.i); won = null; reset(); } rev.classList.remove('on', 'split'); rev.setAttribute('aria-hidden', 'true'); go.focus({ preventScroll: true }); return true; };
 $('#gk-close').addEventListener('click', closeRev); $('#gk-again').addEventListener('click', () => { closeRev(); auto(); });
 rev.addEventListener('click', (e) => { if (e.target === rev && rev.classList.contains('split')) closeRev(); });

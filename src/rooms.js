@@ -1,4 +1,5 @@
 import { animate, stagger, createTimeline, utils } from 'animejs';
+import { TIERS, face as cardFace, pull } from './cards.js';
 // Pupland rooms: everything inside the stalls.
 // One booth layout, one prize reveal, one sound kit, and the five games/pages that use them.
 // Data comes from CONFIG (defined just above this script in index.html).
@@ -17,7 +18,7 @@ const CUTS = { SSR: cut(0.04), SR: cut(0.14), R: cut(0.4) };
 const tierOf = (v) => (v >= CUTS.SSR ? 'SSR' : v >= CUTS.SR ? 'SR' : v >= CUTS.R ? 'R' : 'N');
 const isNew = (c) => Date.now() - new Date(c.d) < CONFIG.newDays * 864e5;
 const fmtDate = (d) => new Date(d).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' });
-const POR = document.querySelector('.tw img').src;
+const LOGO = 'assets/pup-logo.webp';
 const CLIPS_URL = `https://www.twitch.tv/${CONFIG.channel}/clips`;
 let current = null; // the room that is open
 
@@ -489,24 +490,37 @@ const Cinema = (() => {
 // ════════════════ 06 · Pup Wrapped ════════════════
 const Wrapped = (() => {
   const Wd = CONFIG.wrapped, wr = $('#wr'), st = $('#wst'), DUR = 5.5;
-  $('.t-pup').src = POR; $('#t-year').textContent = Wd.year;
+  $('.t-pup').src = LOGO; $('#t-year').textContent = Wd.year;
   $('#t-chips').innerHTML = [['i-clock', `${Wd.hours.toLocaleString('en')} hours`], ['i-cal', `${Wd.streams} streams`], ['i-trophy', Wd.top[0][0]]].map(([ic, t]) => `<span><svg><use href="#${ic}"/></svg>${t}</span>`).join('');
   let wi = 0, wt = 0, paused = false, on = false, hold = false, last = performance.now(), sx = 0, sT = 0;
   const cu = (el, to, d = 1.4) => { const t0 = performance.now(); (function f(n) { const k = Math.min(1, (n - t0) / (d * 1e3)); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString('en'); if (k < 1 && on) requestAnimationFrame(f); })(t0); };
   const days = Math.round(Wd.hours / 24 * 10) / 10;
-  const RR = () => { const r = Math.random(); return r < 0.04 ? 'SSR' : r < 0.17 ? 'SR' : r < 0.45 ? 'R' : 'N'; };
-  const cardPool = () => [...Wd.top.map(([n, h]) => ({ ic: 'i-game', t: n, s: h + ' hours' })), ...Wd.moments.map((m) => ({ ic: 'i-bolt', t: m, s: 'A moment to remember' })), { ic: 'i-heart', t: 'Panic counter', s: Wd.panic.toLocaleString('en') + ' panics' }, { ic: 'i-clock', t: 'Longest stream', s: Wd.longest }, { ic: 'i-cal', t: Wd.day + 's', s: 'Favourite day' }].map((c) => ({ ...c, r: RR() }));
-  function packSlide() { return { bg: 'c', hold: 1, html: `<p class="w-k">Your Pup Pack</p><p class="w-p" id="phint">Tap the pack three times to tear it open</p><div class="pack" id="pack" role="button" tabindex="0" aria-label="Card pack"><b>Pup<br>Pack</b></div><div class="cds" id="cds"></div><div class="w-acts" id="prb"></div>`, enter(el) {
-    let taps = 0, flipped = 0, cards = []; const pk = el.querySelector('#pack');
-    const hit = () => { taps++; pk.classList.remove('shake'); void pk.offsetWidth; pk.classList.add('shake'); SND.play('pop', 1 + taps * 0.2); const c = at(pk); ticks(c.x, c.y, { n: 7, r: 100, len: 16, dir: -Math.PI / 2, fan: 1.5 }); puff(c.x, c.y, { n: 3, size: 10 });
-      if (taps >= 3) { burst(c.x, c.y, { r: 90 }); ring(c.x, c.y + 60, { rx: 130, ry: 30 }); lines(c.x, c.y, { n: 12, len: 120 }); SND.play('win', 'R'); pk.classList.add('rip'); el.querySelector('#phint').textContent = 'Tap each card to flip it'; later(450, () => { pk.style.display = 'none'; deal(); }); }
-      else el.querySelector('#phint').textContent = (3 - taps) + (3 - taps === 1 ? ' more tap' : ' more taps'); };
-    pk.onclick = hit; pk.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hit(); } };
-    function deal() { const pool = cardPool(); cards = []; while (cards.length < 3 && pool.length) cards.push(pool.splice(Math.random() * pool.length | 0, 1)[0]); const box = el.querySelector('#cds');
-      box.innerHTML = cards.map((c, i) => `<div class="cd t-${c.r}" style="--d:${i * 0.15}s" role="button" tabindex="0" aria-label="Flip card ${i + 1}"><div class="cb"><svg><use href="#i-heart"/></svg></div><div class="cf"><span class="ct">${TIER[c.r]}</span><svg><use href="#${c.ic}"/></svg><h4>${c.t}</h4><p>${c.s}</p></div></div>`).join('');
-      box.querySelectorAll('.cd').forEach((cd, i) => { const flip = () => { if (cd.classList.contains('f')) return; cd.classList.add('f'); flipped++; SND.play('flip'); later(350, () => { const c = at(cd), r = cards[i].r; SND.play('win', r === 'N' ? 'N' : r); burst(c.x, c.y, { r: 60 }); if (r === 'SR' || r === 'SSR') { ring(c.x, c.y + 40, { rx: 80, ry: 20 }); for (let k = 0; k < 6; k++) later(k * 90, () => kira(c.x + (Math.random() - 0.5) * 160, c.y + (Math.random() - 0.5) * 200, { r: 12 })); } if (r === 'SSR') lines(c.x, c.y, { n: 10, len: 100 }); });
-        if (flipped >= 3) later(900, () => { el.querySelector('#prb').innerHTML = '<button class="btn1" id="again" type="button">Open another pack</button><button class="btn2" id="nx" type="button">Next</button>'; el.querySelector('#again').onclick = () => show(wi); el.querySelector('#nx').onclick = () => show(wi + 1); }); };
-        cd.onclick = flip; cd.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } }; }); }
+  // ── Pup Pack: tear the foil strip off (drag it, or tap three times), then turn the cards over one at a time ──
+  function packSlide() { return { hold: 1, html: `<div class="pk-wrap"><p class="w-k">Your Pup Pack</p><p class="w-p" id="phint" aria-live="polite">Drag across the top to tear it open</p><div class="tc-stage" id="tcs"><div class="pk" id="pack" role="button" tabindex="0" aria-label="Card pack. Press three times to open it"><div class="pk-b"><span class="pk-ray"></span><img src="${LOGO}" alt="" draggable="false"><b>Pup Pack</b><small>3 cards</small></div><div class="pk-s"><span>Tear here</span></div><i class="pk-cut"></i></div></div><div class="w-acts" id="prb"></div></div>`, enter(el) {
+    const pk = el.querySelector('#pack'), stage = el.querySelector('#tcs'), hint = el.querySelector('#phint'), acts = el.querySelector('#prb'), live = () => on && pk.isConnected;
+    let cut = 0, open = false, drag = null, raf = 0; const set = (v) => { cut = clamp(v); pk.style.setProperty('--cut', cut); };
+    const glide = (to) => { cancelAnimationFrame(raf); if (reduce) { set(to); if (to >= 1) rip(); return; } (function f() { set(cut + (to - cut) * 0.22 + 0.004 * Math.sign(to - cut)); if (Math.abs(to - cut) > 0.01) raf = requestAnimationFrame(f); else { set(to); if (to >= 1) rip(); } })(); };
+    const spark = () => { const r = pk.getBoundingClientRect(); ticks(r.left + r.width * cut, r.top + r.height * 0.15, { n: 4, r: 26, len: 12, dir: -Math.PI / 2, fan: 2 }); };
+    function rip() { if (open) return; open = true; const c = at(pk), r = pk.getBoundingClientRect(); pk.classList.add('open'); SND.play('win', 'R'); burst(c.x, r.top + 30, { r: 80 }); lines(c.x, r.top + 40, { n: 12, len: 110 }); puff(c.x, r.top + 30, { n: 5, size: 14 }); later(reduce ? 0 : 520, () => live() && deal()); }
+    pk.addEventListener('pointerdown', (e) => { if (open) return; const r = pk.getBoundingClientRect(); drag = { x: e.clientX, w: r.width, from: cut, far: 0, last: cut }; cancelAnimationFrame(raf); try { pk.setPointerCapture(e.pointerId); } catch { /* old browser */ } });
+    pk.addEventListener('pointermove', (e) => { if (!drag || open) return; const d = Math.abs(e.clientX - drag.x); drag.far = Math.max(drag.far, d); if (drag.far < 6) return; set(drag.from + d / (drag.w * 0.8)); if (cut - drag.last > 0.09) { drag.last = cut; spark(); SND.play('tick'); } if (cut >= 0.98) { drag = null; rip(); } });
+    const up = () => { if (!drag) return; const g = drag; drag = null; if (g.far < 6) tap(); else glide(cut > 0.6 ? 1 : cut > 0.12 ? cut : 0); };
+    const tap = () => { if (open) return; const to = cut > 0.6 ? 1 : cut + 0.36; SND.play('pop', 1 + to * 0.4); spark(); glide(to); if (to < 1) hint.textContent = to > 0.6 ? 'One more tap' : 'Two more taps'; };
+    pk.addEventListener('pointerup', up); pk.addEventListener('pointercancel', () => { drag = null; }); pk.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } };
+    function deal() {
+      const got = pull(); let k = 0, big = -1, done = false;
+      const els = got.map((c, i) => { const d = document.createElement('div'); d.className = `tc t-${c.r}${c.r.startsWith('S') ? ' full' : ''}`; d.tabIndex = i ? -1 : 0; d.setAttribute('role', 'button'); d.setAttribute('aria-label', `Card ${i + 1} of 3, face down`); d.innerHTML = `<div class="tc-in"><div class="tc-b"><img src="${LOGO}" alt=""><b>Pupland</b></div><div class="tc-f">${cardFace(c)}</div></div>`; return d; });
+      els.forEach((d) => { d.classList.add('in'); stage.append(d); }); void stage.offsetWidth;
+      const place = () => { const W = els[0].offsetWidth, small = innerWidth < 640, s = small ? Math.min(0.56, (innerWidth - 40) / 3 / W) : Math.min(0.84, (innerWidth - 120) / 3 / W); els.forEach((d, i) => { const at = done ? 'row' : i < k ? 'row' : 'deck'; let x = 0, y = 0, q = 1, r = 0, z = 10 - i; if (at === 'row') { x = (i - 1) * (W * s + (small ? 8 : 22)); q = s; if (!done) { q = small ? 0.8 : 0.5; x = small ? 0 : W * (i * 0.56 - 1.38); z = 1; } } else { r = (i - k) * 3; x = (i - k) * 7; y = (i - k) * -5; } if (i === big) { x = 0; y = 0; q = 1; z = 20; } d.style.setProperty('--p', `translate(${x}px,${y}px) rotate(${r}deg) scale(${q})`); d.style.zIndex = z; d.classList.toggle('back', !done && i > k); }); };
+      const finish = () => { done = true; stage.classList.add('done'); els.forEach((d) => { d.tabIndex = 0; }); place(); hint.textContent = 'Tap a card to zoom in'; acts.innerHTML = '<button class="btn1" id="again" type="button">Open another pack</button><button class="btn2" id="nx" type="button">Next</button>'; acts.querySelector('#again').onclick = () => show(wi); acts.querySelector('#nx').onclick = () => show(wi + 1); };
+      const press = (i) => { const d = els[i], c = got[i]; if (done) { big = big === i ? -1 : i; SND.play('flip'); place(); return; } if (i !== k) return;
+        if (!d.classList.contains('up')) { d.classList.add('up'); d.setAttribute('aria-label', `${c.n}, ${TIERS[c.r]}. ${c.t}`); SND.play('flip'); hint.textContent = i < 2 ? 'Tap for the next card' : 'Tap to see all three'; later(reduce ? 0 : 330, () => { if (!live()) return; const p = at(d); SND.play('win', c.r); if (c.r !== 'N') burst(p.x, p.y, { r: 120 }); if (c.r === 'SR' || c.r === 'SSR') { for (let j = 0; j < 6; j++) later(j * 80, () => live() && kira(p.x + (Math.random() - 0.5) * 280, p.y + (Math.random() - 0.5) * 360, { r: 13 })); } if (c.r === 'SSR') lines(p.x, p.y, { n: 14, len: 190 }); }); }
+        else { k++; SND.play('pop', 1 + k * 0.15); flat(d); if (k >= 3) finish(); else { els[k].tabIndex = 0; els[k].focus({ preventScroll: true }); hint.textContent = 'Tap the card to turn it over'; place(); } } };
+      const flat = (d) => { ['--rx', '--ry'].forEach((v) => d.style.setProperty(v, '0deg')); };
+      els.forEach((d, i) => { d.onclick = () => press(i); d.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(i); } };
+        if (!reduce) { d.addEventListener('pointermove', (e) => { const r = d.getBoundingClientRect(), x = clamp((e.clientX - r.left) / r.width), y = clamp((e.clientY - r.top) / r.height); d.style.setProperty('--mx', x); d.style.setProperty('--my', y); d.style.setProperty('--ry', `${(x - 0.5) * 22}deg`); d.style.setProperty('--rx', `${(0.5 - y) * 18}deg`); }); d.addEventListener('pointerleave', () => flat(d)); } });
+      place(); requestAnimationFrame(() => requestAnimationFrame(() => els.forEach((d) => d.classList.remove('in')))); hint.textContent = 'Tap the card to turn it over'; pk.setAttribute('aria-hidden', 'true'); pk.tabIndex = -1; els[0].focus({ preventScroll: true });
+    }
   } }; }
   // ── the slides: flat colour, big type, numbers that roll like an odometer, an ink flood from your tap into the next one ──
   const BG = { k: '#0d0a11', p: '#ff5c9f', t: '#81d8d0', b: '#f3edef' }, MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -515,9 +529,9 @@ const Wrapped = (() => {
   const band = (t, rev) => `<div class="wz-mq${rev ? ' rev' : ''}" aria-hidden="true"><span>${(t + ' ✦ ').repeat(8)}</span><span>${(t + ' ✦ ').repeat(8)}</span></div>`;
   const scramble = (el) => { const to = el.dataset.scr, CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&*', t0 = performance.now(), dur = 900; (function f(n) { const k = Math.min(1, (n - t0) / dur), m = Math.floor(to.length * k); el.textContent = to.slice(0, m) + [...to.slice(m)].map((c) => (c === ' ' ? ' ' : CH[Math.random() * CH.length | 0])).join(''); if (k < 1 && on) requestAnimationFrame(f); else el.textContent = to; })(t0); };
   const has = (v) => v !== null && v !== undefined && !(Array.isArray(v) && !v.length);
-  const LK = CONFIG.looks || [], mon = has(Wd.months) ? Wd.months.indexOf(Math.max(...Wd.months)) : -1;
+  const LK = (CONFIG.looks || []).filter((l) => !l.old), mon = has(Wd.months) ? Wd.months.indexOf(Math.max(...Wd.months)) : -1;
   const S = [
-    () => ({ bg: 'k', html: `${band('PUP WRAPPED ' + Wd.year)}<div class="wz-mid"><img class="wz-pup" src="${POR}" alt=""><h3 class="wz-title">${letters('Pup Wrapped')}</h3><div class="wz-num sm">${odo(Wd.year).replace(/,/g, '')}</div><p class="wz-p">Your year in Pupland. Tap to start.</p></div>${band('A YEAR OF STREAMS', 1)}` }),
+    () => ({ bg: 'k', html: `${band('PUP WRAPPED ' + Wd.year)}<div class="wz-mid"><img class="wz-pup" src="${LOGO}" alt=""><h3 class="wz-title">${letters('Pup Wrapped')}</h3><div class="wz-num sm">${odo(Wd.year).replace(/,/g, '')}</div><p class="wz-p">Your year in Pupland. Tap to start.</p></div>${band('A YEAR OF STREAMS', 1)}` }),
     () => ({ bg: 'p', html: `<div class="wz-mid"><p class="wz-k">Pup streamed for</p><div class="wz-num">${odo(Wd.hours)}</div><p class="wz-big">hours</p><p class="wz-p">That is ${days} days straight. Impressive. A little worrying.</p></div>` }),
     () => ({ bg: 't', html: `<div class="wz-mid"><p class="wz-k">across</p><div class="wz-num">${odo(Wd.streams)}</div><p class="wz-big">streams</p>${has(Wd.longestOn) ? (has(Wd.avg) ? `<p class="wz-p">about ${Wd.avg} hours each</p>` : '') : `<p class="wz-p">and the longest one ran</p><h3 class="wz-h" data-scr="${Wd.longest}">${Wd.longest}</h3>`}</div>` }),
     has(Wd.cal) && (() => { const jan1 = (new Date(Date.UTC(Wd.year, 0, 1)).getUTCDay() + 6) % 7, cells = Array(jan1).fill('<i class="x"></i>').concat([...Wd.cal].map((c, i) => `<i class="${c === '1' ? 'on' : ''}" style="--c:${Math.floor((i + jan1) / 7)}"></i>`)).join(''); return { bg: 'k', html: `<div class="wz-mid"><p class="wz-k">Pup went live on</p><div class="wz-num sm">${odo(Wd.active ?? [...Wd.cal].filter((c) => c === '1').length)}</div><p class="wz-big">different days</p><div class="wz-cal" aria-hidden="true">${cells}</div><p class="wz-p">${has(Wd.streak) ? `The longest run: ${Wd.streak} days in a row.` : 'Every pink dot is a day live.'}</p></div>` }; }),
@@ -529,8 +543,8 @@ const Wrapped = (() => {
     LK.length > 1 && (() => ({ bg: 'k', html: `<div class="wz-mid"><p class="wz-k">Pup wore</p><div class="wz-num sm">${odo(LK.length)}</div><p class="wz-big">different looks</p><div class="wz-fan">${LK.map((l, i) => `<img src="${l.src}" alt="${l.name}" style="--i:${i};--n:${LK.length}">`).join('')}</div></div>` })),
     () => ({ bg: 'p', html: `<div class="wz-mid"><p class="wz-k">Moments you cannot unsee</p><div class="wz-mom">${Wd.moments.map((m, i) => `<div style="--r:${(i - 1) * 4}deg;--i:${i}"><small>0${i + 1}</small><b>${m}</b></div>`).join('')}</div></div>` }),
     () => ({ bg: 'k', html: `${band('PANIC PANIC PANIC')}<div class="wz-mid"><p class="wz-k">The panic counter</p><div class="wz-num">${odo(Wd.panic)}</div><p class="wz-p">One every ${(Wd.hours / Wd.panic).toFixed(1)} hours. Calm, cool, collected.</p></div>${band('STAY CALM', 1)}` }),
-    () => ({ ...packSlide(), bg: 't' }),
-    () => ({ bg: 'b', hold: 1, html: `<div class="wz-mid"><div class="wz-card"><div class="wz-card-top"><img src="${POR}" alt=""><div><small>Pup Wrapped</small><b>${Wd.year}</b></div></div><div class="wz-card-n"><div><b>${Wd.hours.toLocaleString('en')}</b><small>hours</small></div><div><b>${Wd.streams}</b><small>streams</small></div><div><b>${Wd.panic.toLocaleString('en')}</b><small>panics</small></div></div><p class="wz-card-k">Top games</p><ol>${Wd.top.slice(0, 3).map((t) => `<li>${t[0]}</li>`).join('')}</ol><p class="wz-card-k">Favourite day</p><p class="wz-card-v">${Wd.day}s</p></div><p class="wz-p dark">Screenshot this card to share it</p><div class="w-acts"><button class="btn1" id="rep" type="button">Watch again</button><button class="btn2" id="cl" type="button">Close</button></div></div>`, enter(el) { el.querySelector('#rep').onclick = () => show(0); el.querySelector('#cl').onclick = close; } }),
+    () => ({ ...packSlide(), bg: 'k' }),
+    () => ({ bg: 'b', hold: 1, html: `<div class="wz-mid"><div class="wz-card"><div class="wz-card-top"><img src="${LOGO}" alt=""><div><small>Pup Wrapped</small><b>${Wd.year}</b></div></div><div class="wz-card-n"><div><b>${Wd.hours.toLocaleString('en')}</b><small>hours</small></div><div><b>${Wd.streams}</b><small>streams</small></div><div><b>${Wd.panic.toLocaleString('en')}</b><small>panics</small></div></div><p class="wz-card-k">Top games</p><ol>${Wd.top.slice(0, 3).map((t) => `<li>${t[0]}</li>`).join('')}</ol><p class="wz-card-k">Favourite day</p><p class="wz-card-v">${Wd.day}s</p></div><p class="wz-p dark">Screenshot this card to share it</p><div class="w-acts"><button class="btn1" id="rep" type="button">Watch again</button><button class="btn2" id="cl" type="button">Close</button></div></div>`, enter(el) { el.querySelector('#rep').onclick = () => show(0); el.querySelector('#cl').onclick = close; } }),
   ].filter(Boolean);
   const flood = document.createElement('div'); flood.className = 'wz-flood'; wr.appendChild(flood); let pt = null, busy = false;
   wr.addEventListener('pointerdown', (e) => { pt = [e.clientX, e.clientY]; }, true);
@@ -555,7 +569,7 @@ const Wrapped = (() => {
     if (has(parts.big)) tl.add(parts.big, { opacity: [0, 1], translateY: [34, 0], skewY: [6, 0], delay: stagger(90), duration: 800 }, 380);
     if (has(parts.bars)) tl.add(parts.bars, { opacity: [0, 1], scaleY: [0, 1], delay: stagger(55, { from: 'center' }), duration: 1000, ease: 'outElastic(1, .65)' }, 420);
     if (has(parts.li)) tl.add(parts.li, { opacity: [0, 1], translateX: [90, 0], delay: stagger(95), duration: 800 }, 280);
-    if (has(parts.fan)) { const n = parts.fan.length; utils.set(parts.fan, { translateY: 80, scale: 0.4, rotate: 0 }); tl.add(parts.fan, { opacity: 1, translateY: 0, scale: 0.74, rotate: (t, i) => (i - (n - 1) / 2) * 7, delay: stagger(65, { from: 'center' }), duration: 1100, ease: 'outElastic(1, .7)' }, 360); }
+    if (has(parts.fan)) { const n = parts.fan.length; const gap = Math.min(parts.fan[0].offsetWidth * 0.62, (Math.min(innerWidth, 900) - parts.fan[0].offsetWidth - 64) / (n - 1)); utils.set(parts.fan, { translateX: 0, translateY: 80, scale: 0.4, rotate: 0 }); tl.add(parts.fan, { opacity: 1, translateX: (t, i) => (i - (n - 1) / 2) * gap, translateY: (t, i) => Math.pow(i - (n - 1) / 2, 2) * 4, scale: 0.92, rotate: (t, i) => (i - (n - 1) / 2) * 4, delay: stagger(65, { from: 'center' }), duration: 1100, ease: 'outElastic(1, .7)' }, 360); }
     if (has(parts.mom)) { parts.mom.forEach((m, i) => utils.set(m, { translateY: -70, rotate: (i - 1) * 14 })); tl.add(parts.mom, { opacity: 1, translateY: 0, rotate: (t, i) => (i - 1) * 2, delay: stagger(150), duration: 1000, ease: 'outElastic(1, .6)' }, 300); }
     if (has(parts.card)) tl.add(parts.card, { opacity: [0, 1], translateY: [50, 0], scale: [0.85, 1], rotate: [-4, 0], duration: 1000, ease: 'outElastic(1, .7)' }, 100);
     if (has(parts.cal)) { const cols = Math.ceil(el.querySelectorAll('.wz-cal i').length / 7); tl.add(parts.cal, { opacity: [0, 1], scale: [0, 1], delay: stagger(5, { grid: [7, cols], from: 'center' }), duration: 600, ease: 'outBack(2)' }, 420); }
@@ -576,7 +590,7 @@ const Wrapped = (() => {
   $('#wopen').addEventListener('click', (e) => { const c = at(e.currentTarget); burst(c.x, c.y, { r: 50 }); later(220, open); });
   $('#wx').addEventListener('click', close);
   (function f(n) { const dt = Math.min(0.05, (n - last) / 1e3); last = n; if (on && !paused && !hold) { wt += dt; if (wt >= DUR && wi < S.length - 1) show(wi + 1); } const b = $('#wbars').children[wi]; if (b && on) b.firstChild.style.width = (hold ? 100 : Math.min(100, wt / DUR * 100)) + '%'; requestAnimationFrame(f); })(last);
-  const skip = (e) => e.target.closest && e.target.closest('.pack,.cd,button,a');
+  const skip = (e) => e.target.closest && e.target.closest('.tc-stage,button,a');
   wr.addEventListener('pointerdown', (e) => { if (skip(e)) return; sx = e.clientX; sT = performance.now(); paused = true; });
   wr.addEventListener('pointerup', (e) => { paused = false; if (!sT) return; const dx = e.clientX - sx, dt = performance.now() - sT; sT = 0; if (Math.abs(dx) > 50) show(wi + (dx < 0 ? 1 : -1)); else if (dt < 350) show(wi + (e.clientX < innerWidth * 0.3 ? -1 : 1)); });
   wr.addEventListener('pointercancel', () => { paused = false; sT = 0; });

@@ -17,7 +17,7 @@ class Batch {
   solid(...a) { return this.add(0, ...a); } glow(...a) { return this.add(1, ...a); }
   into(bone) { this.l.forEach((q) => pieces.push({ ...q, bones: [bone], at: bone })); return bone; }
 }
-const petMat = new THREE.MeshLambertMaterial({ vertexColors: true }); // soft light, a rim of fair light round the fur, and parts that shine by themselves
+const petMat = new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.45, 1.5) }); // soft light, a rim of fair light round the fur, and parts that shine by themselves
 petMat.onBeforeCompile = (q) => { q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float lum;varying float vLum;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLum=lum;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLum;').replace('#include <opaque_fragment>', 'float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);outgoingLight+=rim*mix(vec3(.2,.08,.15),vec3(.08,.18,.19),smoothstep(-.6,.6,normal.x))*(1.-vLum);outgoingLight=mix(outgoingLight,diffuseColor.rgb,vLum);\n#include <opaque_fragment>'); };
 function sew(g) { // turn the collected shapes into one skinned mesh hanging in g
   g.updateMatrixWorld(true); const bones = [], idx = (o) => { let i = bones.indexOf(o); if (i < 0) i = bones.push(o) - 1; return i; };
