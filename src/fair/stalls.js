@@ -21,7 +21,7 @@ function awning(b, mat, { w = 5.8, back = 3.72, front = 2.98, z0 = -1.5, z1 = 2.
 }
 // a framed board with a small lamp over each end
 function board(b, at, face, { w = 3.8, h = 0.95, y, z, frame = COL.pinkD, lampsOn = true }) {
-  b.gloss(G.box(w + 0.2, h + 0.2, 0.16, 0.07), frame, 0, y, z - 0.1); b.skin(lit(face), G.plane(w, h), 0, y, z - 0.012); both((s) => b.gloss(G.ball(0.07, 10), COL.gold, s * (w / 2 + 0.03), y + h / 2 + 0.03, z - 0.02));
+  const lo = shade(frame, -0.45), hi = shade(frame, 0.12); b.glow(G.box(w + 0.2, h + 0.2, 0.16, 0.07), (px, py) => (py > h / 2 ? hi : py < -h / 2 ? lo : frame), 0, y, z - 0.1); b.skin(lit(face), G.plane(w, h), 0, y, z - 0.012); both((s) => b.gloss(G.ball(0.07, 10), COL.gold, s * (w / 2 + 0.03), y + h / 2 + 0.03, z - 0.02));
   if (lampsOn) both((s) => { const x = s * w * 0.3; b.matte(G.tube([[x, y + h / 2 + 0.08, z - 0.1], [x, y + h / 2 + 0.34, z + 0.05], [x, y + h / 2 + 0.28, z + 0.3]], 0.022, 10, 6), COL.steel); b.gloss(G.lathe([[0.03, 0.12], [0.06, 0.1], [0.14, 0]], 14), COL.pinkD, x, y + h / 2 + 0.17, z + 0.32, [0.35, 0, 0]); addBulb(at(x, y + h / 2 + 0.17, z + 0.33), 0, 1.4, 0.05); });
 }
 // the frame the serving stands share: lit back wall, turned posts, plank counter with a cloth skirt
@@ -33,12 +33,33 @@ function stand(b, at, { stripe, wall, edge, trim, skirt, name, art }) {
   row(9, -2.6, 2.6, (x, i) => addBulb(at(x, 2.46, 2.02), 0, 0.9, 0.06));
 }
 
+// the capsules in the dome really tumble: a puff of air from below lifts them every few seconds, and they fall back and settle.
+// Two instanced halves (coloured lid, white base) share one set of positions, so the whole heap is two draws. It only runs while you are near it
+function capsules(g, CY, CRD) {
+  const N = innerWidth < 700 ? 38 : 50, r = 0.205, R = CRD - r - 0.03, FL = 2.58 + r, COLS = [COL.pink, '#5fc4bb', COL.gold, '#b89be6', '#ff8fbf', '#7ad0ff', '#f3a26b', '#9be37a'];
+  const cap = document.createElement('canvas'); cap.width = cap.height = 128; { const c = cap.getContext('2d'), e = c.createRadialGradient(48, 40, 4, 64, 64, 66); e.addColorStop(0, '#ffffff'); e.addColorStop(0.5, '#f4eef3'); e.addColorStop(0.82, '#cfc3cf'); e.addColorStop(1, '#93839a'); c.fillStyle = e; c.fillRect(0, 0, 128, 128); c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.ellipse(44, 34, 11, 6, -0.6, 0, TAU); c.fill(); }
+  const shine = new THREE.CanvasTexture(cap); shine.colorSpace = THREE.SRGBColorSpace; const half = (from, color) => { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 20, 8, 0, TAU, from, Math.PI / 2), new THREE.MeshMatcapMaterial({ matcap: shine, color }), N); m.frustumCulled = false; g.add(m); return m; };
+  const lid = half(0, '#ffffff'), base = half(Math.PI / 2, '#fff7fb'), P = [], q = new THREE.Quaternion(), ax = vec(0, 0, 0), M = new THREE.Matrix4(), one = vec(1, 1, 1), col = new THREE.Color();
+  for (let i = 0; i < N; i++) { const a = i * 2.4, s = 0.25 + 0.6 * rnd(i), p = vec(Math.cos(a) * s, FL + (i / N) * 1.3, Math.sin(a) * s); P.push({ p, o: p.clone(), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd(i) * 2 - 1, rnd(i + 5) * 6, rnd(i + 9) * 2 - 1)) }); lid.setColorAt(i, col.set(COLS[i % COLS.length])); }
+  const H = 1 / 90, d = vec(0, 0, 0); let acc = 0, next = 1.2, clockT = 0, calm = 0;
+  function tick() {
+    for (const c of P) { const vx = (c.p.x - c.o.x) * 0.992, vy = (c.p.y - c.o.y) * 0.992, vz = (c.p.z - c.o.z) * 0.992; c.o.copy(c.p); c.p.x += vx; c.p.y += vy - 5.2 * H * H; c.p.z += vz; }
+    for (let k = 0; k < 4; k++) { for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) { const a = P[i].p, b = P[j].p, x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, m = x * x + y * y + z * z; if (m < 4 * r * r && m > 0) { const l = Math.sqrt(m), f = (2 * r - l) / l / 2; a.x -= x * f; a.y -= y * f; a.z -= z * f; b.x += x * f; b.y += y * f; b.z += z * f; } }
+      for (const { p } of P) { if (p.y < FL) p.y = FL; const y = p.y - CY, l = Math.hypot(p.x, y, p.z); if (l > R) { const f = R / l; p.x *= f; p.y = CY + y * f; p.z *= f; } } }
+    let most = 0; for (const c of P) { d.subVectors(c.p, c.o); const v = d.length(); most = Math.max(most, v); if (v < 0.0009) c.o.copy(c.p); else if (v > 0.002) { ax.set(d.z, d.x * 0.3, -d.x).normalize(); c.q.premultiply(q.setFromAxisAngle(ax, v / r * 0.8)); } } calm = most < 0.0012 ? calm + 1 : 0;
+  }
+  const show = () => { P.forEach((c, i) => { M.compose(c.p, c.q, one); lid.setMatrixAt(i, M); base.setMatrixAt(i, M); }); lid.instanceMatrix.needsUpdate = base.instanceMatrix.needsUpdate = true; };
+  const puff = () => { const a = Math.random() * TAU, sx = Math.cos(a) * 0.35, sz = Math.sin(a) * 0.35; for (const c of P) { const w = Math.max(0, 1 - Math.hypot(c.p.x - sx, c.p.z - sz) / 0.95); c.o.y -= (1.5 + Math.random() * 1.5) * w * H; c.o.x -= (-c.p.z * 1.5 + (Math.random() - 0.5) * 0.7) * w * H; c.o.z -= (c.p.x * 1.5 + (Math.random() - 0.5) * 0.7) * w * H; } calm = 0; };
+  for (let i = 0; i < 320; i++) tick(); show();
+  return (dt) => { clockT += dt; if (clockT > next) { puff(); next = clockT + 2.6 + Math.random() * 1.2; } if (calm > 30) return; acc = Math.min(acc + dt, 0.05); while (acc >= H) { tick(); acc -= H; } show(); };
+}
+
 const builders = {
   looks(g, b, at) { // Pup's looks: a giant capsule machine under its own little big top, full of capsules, with a screen, a crank and a prize chute
     const PINK = COL.pink, CR = '#f3edef', TEAL = '#5fc4bb', striped = cloth([PINK, CR], 16);
     // the stage: a round deck with a striped skirt
     b.skin(lit(cloth(['#e0508c', '#e6dde2'], 16)), G.cyl(2.35, 2.42, 0.34, 40), 0, 0.17, 0.1).gloss(G.cyl(2.42, 2.42, 0.05, 40), COL.gold, 0, 0.36, 0.1).skin(woodM, G.cyl(2.3, 2.3, 0.06, 40), 0, 0.39, 0.1);
-    for (let i = 0; i < 15; i++) { const a = Math.PI * (0.02 + 0.96 * i / 14); addBulb(at(Math.cos(a) * 2.45, 0.42, 0.1 + Math.sin(a) * 2.45), i % 2 ? 2 : 0, 0.8, 0.055); }
+    for (let i = 0; i < 9; i++) { const a = Math.PI * (0.04 + 0.92 * i / 8); addBulb(at(Math.cos(a) * 2.44, 0.4, 0.1 + Math.sin(a) * 2.44), 0, 0.42, 0.05); }
     // the canopy: a striped cone on four poles, with a scalloped edge
     [[-2.02, -1], [2.02, -1], [-2.02, 0.95], [2.02, 0.95]].forEach(([x, z]) => b.gloss(G.cyl(0.055, 0.055, 5.1, 10), CR, x, 2.9, z).gloss(G.ball(0.1, 10), COL.gold, x, 5.46, z));
     const roof = lit(cloth(['#e0508c', '#f3edef'], 16), { side: THREE.DoubleSide });
@@ -46,31 +67,24 @@ const builders = {
     b.gloss(G.ball(0.13, 14), COL.gold, 0, 6.72, 0).gloss(G.heart(0.2, 0.05), PINK, 0, 7.02, 0);
     // the body: a painted front that lights itself, cream trim, the crank and the chute
     b.gloss(G.box(2.4, 1.86, 1.8, 0.16), PINK, 0, 1.36, 0).gloss(G.box(2.56, 0.15, 1.96, 0.06), CR, 0, 2.3, 0).gloss(G.box(2.56, 0.15, 1.96, 0.06), CR, 0, 0.49, 0);
-    const front = tex(1024, 720, (c, w, h) => { const e = c.createLinearGradient(0, 0, 0, h); e.addColorStop(0, '#ff7db4'); e.addColorStop(1, '#d92b77'); c.fillStyle = e; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.13)'; for (let i = -4; i < 14; i++) { c.beginPath(); c.moveTo(i * 130, h); c.lineTo(i * 130 + 65, h); c.lineTo(i * 130 + 65 + 260, 0); c.lineTo(i * 130 + 260, 0); c.fill(); }
-      c.fillStyle = '#fff4d8'; for (let i = 0; i < 16; i++) { [22, h - 22].forEach((y) => { c.beginPath(); c.arc(34 + i * (w - 68) / 15, y, 9, 0, TAU); c.fill(); }); }
-      c.fillStyle = '#5c1035'; c.beginPath(); c.roundRect(560, 470, 410, 190, 40); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff4d8'; c.font = `800 58px ${FONT}`; c.fillText('Turn me', 842, 88); }, { words: true });
+    const front = tex(1024, 720, (c, w, h) => { const e = c.createLinearGradient(0, 0, 0, h); e.addColorStop(0, '#ff7db4'); e.addColorStop(1, '#e23c86'); c.fillStyle = e; c.fillRect(0, 0, w, h); });
     b.skin(lit(front), G.plane(2.2, 1.55), 0, 1.4, 0.912);
-    // the screen: a slideshow of the looks waiting inside
-    let shot = 0, pics = null; const screen = tex(336, 400, (c, w, h) => { c.fillStyle = '#ff5c9f'; c.fillRect(0, 0, w, h); if (pics) { c.imageSmoothingQuality = 'high'; c.drawImage(pics, (shot % 3) * 168, Math.floor(shot / 3) * 200, 168, 200, 0, 0, w, h); } c.fillStyle = 'rgba(13,10,17,.78)'; c.fillRect(0, h - 62, w, 62); c.fillStyle = '#ffd08a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 42px ${FONT}`; c.fillText('Win me!', w / 2, h - 30); }, { words: true });
-    b.gloss(G.box(1.12, 1.32, 0.1, 0.05), COL.gold, -0.42, 1.42, 0.93).skin(lit(screen), G.plane(0.98, 1.17), -0.42, 1.42, 0.99);
-    setInterval(() => { if (document.hidden || !pics) return; shot = (shot + 1) % 9; screen.userData.repaint(); }, 1800);
-    b.gloss(G.cyl(0.3, 0.3, 0.1, 28), COL.gold, 0.7, 1.55, 0.94, [Math.PI / 2, 0, 0]).glow(G.cyl(0.23, 0.23, 0.02, 28), '#ffe2ad', 0.7, 1.55, 1.0, [Math.PI / 2, 0, 0]).gloss(G.box(0.56, 0.11, 0.1, 0.04), CR, 0.7, 1.55, 1.05, [0, 0, 0.5]).glow(G.ball(0.1, 14), PINK, 0.93, 1.675, 1.12);
-    b.gloss(G.box(0.72, 0.42, 0.24, 0.08), '#2a1022', 0.68, 0.88, 0.92).glow(G.ball(0.15, 16), TEAL, 0.68, 0.84, 1.03).glow(G.sheet((u, v) => { const a = u * Math.PI; return [0.68 + Math.cos(a) * 0.152, 0.84 - Math.sin(a) * 0.152 * v, 1.03 + 0.15 * Math.sqrt(Math.max(0, 1 - v * v)) * Math.sin(a) + 0.004]; }, 10, 5), CR).gloss(G.box(0.84, 0.08, 0.5, 0.03), CR, 0.68, 0.64, 1.02);
+    // left: one screen, showing one look at a time and nothing else
+    let shot = 0, pics = null; const screen = tex(504, 600, (c, w, h) => { c.fillStyle = '#ffc6dc'; c.fillRect(0, 0, w, h); if (pics) { c.imageSmoothingQuality = 'high'; c.drawImage(pics, (shot % 3) * 252, Math.floor(shot / 3) * 300, 252, 300, 0, 0, w, h); } });
+    b.glow(G.box(1.14, 1.34, 0.08, 0.05), CR, -0.4, 1.4, 0.93).skin(lit(screen), G.plane(1.02, 1.214), -0.4, 1.4, 0.985);
+    setInterval(() => { if (document.hidden || !pics || document.body.classList.contains('in-room')) return; shot = (shot + 1) % 9; screen.userData.repaint(); }, 2600);
+    // right: the crank above, the prize door below, on one line
+    b.glow(G.cyl(0.31, 0.31, 0.08, 36), COL.gold, 0.66, 1.72, 0.94, [Math.PI / 2, 0, 0]).glow(G.cyl(0.24, 0.24, 0.02, 36), '#fff0cf', 0.66, 1.72, 0.99, [Math.PI / 2, 0, 0]).glow(G.box(0.52, 0.12, 0.09, 0.04), '#d9478a', 0.66, 1.72, 1.04, [0, 0, 0.5]).glow(G.ball(0.095, 16), '#8a1a4e', 0.87, 1.835, 1.1);
+    b.glow(G.box(0.66, 0.56, 0.06, 0.05), CR, 0.66, 1.04, 0.93).glow(G.box(0.54, 0.44, 0.03, 0.04), '#3a0f28', 0.66, 1.04, 0.965).glow(G.box(0.66, 0.07, 0.34, 0.03), CR, 0.66, 0.76, 1.06);
     // the dome: a real heap of capsules, two-tone and bright, behind glass
     b.gloss(G.cyl(1.0, 1.12, 0.2, 36), COL.gold, 0, 2.46, 0); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; addBulb(at(Math.cos(a) * 1.1, 2.46, Math.sin(a) * 1.1), i % 2 ? 3 : 0, 0.7, 0.05); }
-    const caps = [PINK, TEAL, COL.gold, '#b89be6', '#ff8fbf', '#7ad0ff', '#f3a26b', '#9be37a'], CY = 3.42, CRD = 1.24; let k = 0;
-    for (let lay = 0; lay < 5; lay++) for (let ix = -3; ix <= 3; ix++) for (let iz = -3; iz <= 3; iz++) { const x = (ix + (lay % 2) * 0.5) * 0.395 + (rnd(k * 3 + 1) - 0.5) * 0.07, z = (iz + (lay % 2) * 0.5) * 0.395 + (rnd(k * 5 + 2) - 0.5) * 0.07, y = 2.62 + lay * 0.29 + (rnd(k * 7 + 3) - 0.5) * 0.06, d = Math.hypot(x, y - CY, z); k++; if (d > CRD - 0.21 || (d < 0.62 && lay < 4) || z < -0.55) continue; const c = caps[Math.floor(rnd(k * 1.7) * 8)], lc = shade(c, 0.18), dk = shade(c, -0.22), flip = rnd(k + 9) > 0.5 ? 1 : -1;
-      b.glow(G.ball(0.2, 14), (px, py) => { const q = py * flip; return q > -0.05 ? (py > 0.1 ? lc : py < -0.08 ? dk : c) : (py < -0.08 ? '#cfc2cd' : '#f6eef3'); }, x, y, z, [(rnd(k + 4) - 0.5) * 0.9, 0, (rnd(k + 6) - 0.5) * 1.1]); }
+    const CY = 3.42, CRD = 1.24; g.userData.churn = capsules(g, CY, CRD);
     b.skin(GLASS, G.ball(CRD, 40), 0, CY, 0); b.skin(lit(tex(8, 8, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 8, 8); }), { transparent: true, opacity: 0.5, depthWrite: false }), G.sheet((u, v) => { const a = 2.15 + u * 0.55, e = 0.35 + v * 0.42, r = CRD + 0.012; return [Math.cos(a) * Math.cos(e) * r, CY + Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r]; }, 8, 6));
     b.gloss(G.cyl(0.4, 0.56, 0.22, 28), COL.gold, 0, 4.66, 0).gloss(G.ball(0.17, 16), PINK, 0, 4.84, 0);
-    // Pup as a cardboard standee on one side, the poster of everything you can win on the other
-    let pup = null; const cut = tex(256, 312, (c, w, h) => { if (pup) c.drawImage(pup, 0, h - w * pup.height / pup.width, w, w * pup.height / pup.width); }); picture(PUP_IMG, (i) => { pup = i; cut.userData.repaint(); });
-    b.skin(lit(cut, { transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }), G.plane(1.12, 1.365), -1.6, 1.08, 1.12, [0, 0.3, 0]);
-    const poster = tex(504, 700, (c, w, h) => { c.fillStyle = '#1b1621'; c.fillRect(0, 0, w, h); if (pics) c.drawImage(pics, 12, 88, w - 24, h - 100); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = COL.pink; c.font = `800 62px ${FONT}`; c.fillText('Collect all 9', w / 2, 46); }, { words: true });
-    b.matte(G.cyl(0.03, 0.03, 1.2, 8), CR, 1.42, 0.95, 1.02).matte(G.cyl(0.03, 0.03, 1.2, 8), CR, 1.94, 0.95, 0.86).gloss(G.box(1.0, 1.36, 0.05, 0.03), COL.gold, 1.7, 1.3, 1.12, [-0.06, -0.3, 0]).skin(lit(poster), G.plane(0.9, 1.25), 1.692, 1.302, 1.152, [-0.06, -0.3, 0]);
-    picture(LOOKS_IMG, (i) => { pics = i; screen.userData.repaint(); poster.userData.repaint(); });
-    // a few won capsules spilled on the deck
-    [[0.95, 0.56, 1.75, PINK], [0.6, 0.56, 1.95, '#7ad0ff'], [-0.75, 0.56, 1.85, COL.gold]].forEach(([x, y, z, c], i) => b.glow(G.ball(0.15, 14), (px, py) => (py > 0 ? c : '#f0e6ed'), x, y, z, [0.5, i, 0.5 - i * 0.5]));
+    // Pup as a cardboard standee, on her own beside the machine
+    let pup = null; const cut = tex(480, 516, (c, w, h) => { if (pup) { c.imageSmoothingQuality = 'high'; c.drawImage(pup, 0, h - w * pup.height / pup.width, w, w * pup.height / pup.width); } }); picture(PUP_IMG, (i) => { pup = i; cut.userData.repaint(); });
+    b.skin(lit(cut, { transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }), G.plane(1.0, 1.075), -1.72, 0.95, 0.95, [0, 0.25, 0]);
+    picture(LOOKS_IMG, (i) => { pics = i; screen.userData.repaint(); });
     board(b, at, sign('Pup\u2019s looks', { edge: COL.gold, bg: '#7a1546', size: 165 }), { w: 3.3, h: 0.82, y: 5.4, z: 2.62, frame: PINK, lampsOn: false }); row(9, -1.6, 1.6, (x, i) => { addBulb(at(x, 5.88, 2.6), i % 2 ? 2 : 0, 0.8, 0.05); addBulb(at(x, 4.92, 2.6), i % 2 ? 0 : 2, 0.8, 0.05); });
   },
 
@@ -163,12 +177,13 @@ const builders = {
   },
   pets(o) { // a fenced yard for Gatsby and Tony, with the message wall standing at the back
     const g = new THREE.Group(); g.scale.setScalar(0.8); o.add(g); const b = new Part(g), at = local(g);
-    b.matte(G.cyl(4.6, 4.7, 0.14, 56), '#3c6a5c', 0, 0.07, 0); for (let i = 0; i < 90; i++) { const a = rnd(i) * TAU, r = 2.6 + rnd(i + 200) * 1.75, x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > 2.6 && Math.abs(x) < 2.4) continue; [-1, 0, 1].forEach((k) => b.matte(G.cone(0.03, 0.2 + rnd(i + k) * 0.12, 4), ['#4f8a74', '#5f9c83', '#2f5d50'][(i + k + 3) % 3], x + k * 0.05, 0.22, z, [0, 0, -k * 0.3])); }
-    b.matte(G.cyl(2.5, 2.55, 0.08, 48), '#8a2a55', 0, 0.17, 0.9).matte(G.cyl(2.2, 2.2, 0.03, 48), '#e9a3bd', 0, 0.215, 0.9).matte(G.cyl(2.02, 2.02, 0.03, 48), '#b2466f', 0, 0.23, 0.9); // a round rug
+    ['matte', 'gloss'].forEach((k) => { b[k] = (geo, c, ...a) => Part.prototype[k].call(b, geo, typeof c === 'string' ? '#' + new THREE.Color(c).multiplyScalar(1.75).getHexString() : c, ...a); }); // two dark pets need a bright yard: everything in it is a step lighter than the rest of the fair
+    b.matte(G.cyl(4.6, 4.7, 0.14, 56), '#3f8a72', 0, 0.07, 0); for (let i = 0; i < 90; i++) { const a = rnd(i) * TAU, r = 2.6 + rnd(i + 200) * 1.75, x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > 2.6 && Math.abs(x) < 2.4) continue; [-1, 0, 1].forEach((k) => b.matte(G.cone(0.03, 0.2 + rnd(i + k) * 0.12, 4), ['#4f8a74', '#5f9c83', '#2f5d50'][(i + k + 3) % 3], x + k * 0.05, 0.22, z, [0, 0, -k * 0.3])); }
+    b.matte(G.cyl(2.5, 2.55, 0.08, 48), '#b53a72', 0, 0.17, 0.9).matte(G.cyl(2.2, 2.2, 0.03, 48), '#e9a3bd', 0, 0.215, 0.9).matte(G.cyl(2.02, 2.02, 0.03, 48), '#c84a80', 0, 0.23, 0.9); // a round rug
     for (let i = 0; i < 40; i++) { const a = Math.PI / 2 + 0.62 + i / 39 * (TAU - 1.24), x = Math.cos(a) * 4.5, z = Math.sin(a) * 4.5, h = new THREE.Shape(); h.moveTo(-0.13, 0); h.lineTo(-0.13, 0.78); h.quadraticCurveTo(-0.12, 0.9, 0, 0.98); h.quadraticCurveTo(0.12, 0.9, 0.13, 0.78); h.lineTo(0.13, 0); b.matte(new THREE.ExtrudeGeometry(h, { depth: 0.05, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 1, curveSegments: 5 }), i % 2 ? '#efe5ea' : '#d9cbd3', x, 0.1, z, [0, Math.PI / 2 - a, 0]); }
     [0.36, 0.72].forEach((y) => b.matte(G.tor(4.44, 0.045, 60, TAU - 1.24), '#c9b9c3', 0, y, 0, [Math.PI / 2, 0, 0.62 + Math.PI / 2 + 1e-6 + (TAU - 1.24) * 0]));
     // Gatsby's house: boards, a shingled roof, his name over the door
-    const hp = skin(planks('#c2517f', 7)), rf = skin(planks('#4a3150', 9, { upright: false })); b.skin(hp, G.box(1.9, 1.3, 1.5, 0), -3.0, 0.8, -1.3); const gb = new THREE.Shape([[-0.95, 0], [0.95, 0], [0, 0.82]].map((q) => new THREE.Vector2(...q))); b.matte(new THREE.ExtrudeGeometry(gb, { depth: 1.5, bevelEnabled: false }), '#b34a76', -3.0, 1.45, -2.05); both((s) => b.skin(rf, G.box(1.42, 0.1, 1.95, 0), -3.0 + s * 0.53, 1.86, -1.25, [0, 0, -s * 0.71]));
+    const hp = skin(planks('#ee7dab', 7)), rf = skin(planks('#8a62a0', 9, { upright: false })); b.skin(hp, G.box(1.9, 1.3, 1.5, 0), -3.0, 0.8, -1.3); const gb = new THREE.Shape([[-0.95, 0], [0.95, 0], [0, 0.82]].map((q) => new THREE.Vector2(...q))); b.matte(new THREE.ExtrudeGeometry(gb, { depth: 1.5, bevelEnabled: false }), '#b34a76', -3.0, 1.45, -2.05); both((s) => b.skin(rf, G.box(1.42, 0.1, 1.95, 0), -3.0 + s * 0.53, 1.86, -1.25, [0, 0, -s * 0.71]));
     const ds = new THREE.Shape(); ds.moveTo(-0.46, 0); ds.lineTo(-0.46, 0.5); ds.absarc(0, 0.5, 0.46, Math.PI, 0, true); ds.lineTo(0.46, 0); b.glow(new THREE.ShapeGeometry(ds, 16), '#170d18', -3.0, 0.16, -0.54).matte(G.tube([[-0.5, 0, 0], [-0.5, 0.5, 0], [-0.35, 0.85, 0], [0, 1.0, 0], [0.35, 0.85, 0], [0.5, 0.5, 0], [0.5, 0, 0]], 0.055, 26, 8), '#f3e6ec', -3.0, 0.16, -0.52);
     // Tony's tower: rope post, two platforms and a dangling toy
     b.matte(G.cyl(0.8, 0.86, 0.18, 32), '#6d4a78', 3.0, 0.24, -1.4).matte(G.cyl(0.66, 0.66, 0.16, 32), '#6fc7bf', 3.0, 1.86, -1.4).matte(G.tor(0.62, 0.075, 34), '#a8e6df', 3.0, 1.94, -1.4, [Math.PI / 2, 0, 0]); for (let i = 0; i < 15; i++) b.matte(G.tor(0.15, 0.056, 18), i % 2 ? '#c7a98a' : '#b39272', 3.0, 0.38 + i * 0.098, -1.4, [Math.PI / 2, 0, 0]); b.matte(G.cyl(0.01, 0.01, 0.5, 4), COL.cream, 2.5, 1.5, -1.15).matte(G.ball(0.11, 14), COL.pink, 2.5, 1.2, -1.15);
@@ -176,8 +191,8 @@ const builders = {
     // the message wall: real notes, repainted whenever someone pins one up
     both((s) => b.skin(darkM, G.box(0.3, 5.4, 0.3, 0), s * 3.05, 2.7, -3.2).gloss(G.ball(0.22, 18), COL.gold, s * 3.05, 5.52, -3.2)); b.gloss(G.box(6.5, 3.5, 0.22, 0.08), COL.pinkD, 0, 3.45, -3.2);
     const PAPER = { pink: '#ff9cc4', teal: '#9fe6df', bone: '#f3edef', gold: '#ffd08a' }, face = tex(1240, 640, (c, w, h) => {
-      c.fillStyle = '#2a1d26'; c.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { c.fillStyle = i % 2 ? 'rgba(255,220,190,.05)' : 'rgba(0,0,0,.14)'; c.fillRect(rnd(i) * w, rnd(i + 0.5) * h, 3, 3); } c.fillStyle = COL.pink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 92px ${FONT}`; c.fillText('Message wall', w / 2, 62); const ns = [], n = 6;
-      for (let i = 0; i < Math.min(n, 7); i++) { const o = ns[i], col = i % 4, row = Math.floor(i / 4), pw = 268, ph = 226, x = 44 + pw / 2 + col * 294 + (row ? 146 : 0), y = 128 + ph / 2 + row * 250; c.save(); c.translate(x, y); c.rotate([-0.035, 0.03, -0.015, 0.04, 0.025, -0.04, 0.02][i]); c.globalAlpha = o ? 1 : 0.22; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 12; c.shadowOffsetY = 6; c.fillStyle = PAPER[o?.colour] || PAPER[['pink', 'teal', 'bone', 'gold'][i % 4]]; c.fillRect(-pw / 2, -ph / 2, pw, ph); c.shadowColor = 'transparent'; c.globalAlpha = 1;
+      c.fillStyle = '#d284ab'; c.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { c.fillStyle = i % 2 ? 'rgba(255,220,190,.05)' : 'rgba(0,0,0,.14)'; c.fillRect(rnd(i) * w, rnd(i + 0.5) * h, 3, 3); } c.fillStyle = COL.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 92px ${FONT}`; c.fillText('Message wall', w / 2, 62); const ns = [], n = 6;
+      for (let i = 0; i < Math.min(n, 7); i++) { const o = ns[i], col = i % 4, row = Math.floor(i / 4), pw = 268, ph = 226, x = 44 + pw / 2 + col * 294 + (row ? 146 : 0), y = 128 + ph / 2 + row * 250; c.save(); c.translate(x, y); c.rotate([-0.035, 0.03, -0.015, 0.04, 0.025, -0.04, 0.02][i]); c.globalAlpha = o ? 1 : 0.6; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 12; c.shadowOffsetY = 6; c.fillStyle = PAPER[o?.colour] || PAPER[['pink', 'teal', 'bone', 'gold'][i % 4]]; c.fillRect(-pw / 2, -ph / 2, pw, ph); c.shadowColor = 'transparent'; c.globalAlpha = 1;
         if (o) { c.fillStyle = COL.ink; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = `700 27px ${UI}`; const ls = ['']; o.text.replace(/\s+/g, ' ').split(' ').forEach((q) => { const t = (ls.at(-1) + ' ' + q).trim(); if (c.measureText(t).width > pw - 34 && ls.at(-1)) ls.push(q); else ls[ls.length - 1] = t; }); ls.slice(0, 5).forEach((t, k) => c.fillText(k === 4 && ls.length > 5 ? t + '…' : t, -pw / 2 + 17, -ph / 2 + 52 + k * 31, pw - 34)); c.font = `700 22px ${UI}`; c.fillStyle = 'rgba(13,10,17,.66)'; c.fillText(o.name, -pw / 2 + 17, ph / 2 - 16, pw - 34); }
         c.fillStyle = COL.pinkD; c.beginPath(); c.arc(0, -ph / 2 + 10, 9, 0, TAU); c.fill(); c.restore(); } }, { words: true });
     b.skin(lit(face), G.plane(6.2, 3.2), 0, 3.45, -3.075); const hitWall = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.4)); hitWall.position.set(0, 3.45, -3.05); hitWall.visible = false; hitWall.userData.wall = true; g.add(hitWall); o.userData.wallHit = hitWall;

@@ -48,7 +48,7 @@ export const FONT = '"Grenze Gotisch", Georgia, serif', UI = 'Barlow, sans-serif
 export const lettered = []; // textures with words on them, painted again once the web fonts arrive
 export const tex = (w, h, draw, { words = false, wrap = false } = {}) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = words ? renderer.capabilities.getMaxAnisotropy() : 4; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.userData.repaint = () => { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true; }; if (words) lettered.push(t); return t;
 };
 export const rnd = (s) => { const x = Math.sin(s * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -68,12 +68,13 @@ export const cloth = (cols, n, { folds = true } = {}) => tex(1024, 16, (g, w, h)
 }, { wrap: true });
 // a lit room seen through an opening: bright in the middle, falling away to the corners
 export const glowWall = (mid, edge, draw) => tex(256, 160, (g, w, h) => { g.scale(0.5, 0.5); w = 512; h = 320; g.fillStyle = edge; g.fillRect(0, 0, w, h); const r = g.createRadialGradient(w / 2, h * 0.3, 0, w / 2, h * 0.42, w * 0.62); r.addColorStop(0, mid); r.addColorStop(1, edge); g.fillStyle = r; g.fillRect(0, 0, w, h); draw?.(g, w, h); });
-// a painted sign board
-export const sign = (text, { w = 1024, h = 256, bg = COL.ink, fg = COL.cream, edge = COL.cyan, size = 150, weight = 800, sub, art } = {}) => tex(w, h, (g) => {
-  const e = g.createLinearGradient(0, 0, 0, h); e.addColorStop(0, shade(bg, 0.035)); e.addColorStop(1, bg); g.fillStyle = e; g.fillRect(0, 0, w, h);
-  g.lineWidth = 7; g.strokeStyle = edge; g.beginPath(); g.roundRect(17, 17, w - 34, h - 34, 20); g.stroke(); g.lineWidth = 2; g.globalAlpha = 0.55; g.beginPath(); g.roundRect(30, 30, w - 60, h - 60, 12); g.stroke(); g.globalAlpha = 1;
+// a painted sign board, painted twice as large as it needs to be on a computer so the letters stay sharp up close
+const FINE = innerWidth < 700 ? 1 : 2;
+export const sign = (text, { w = 1024, h = 256, bg = COL.ink, fg = COL.cream, edge = COL.cyan, size = 150, weight = 800, sub, art } = {}) => tex(w * FINE, h * FINE, (g) => { g.scale(FINE, FINE);
+  const e = g.createLinearGradient(0, 0, 0, h); e.addColorStop(0, bg); e.addColorStop(1, shade(bg, -0.35)); g.fillStyle = e; g.fillRect(0, 0, w, h);
+  g.lineWidth = 8; g.strokeStyle = edge; g.beginPath(); g.roundRect(18, 18, w - 36, h - 36, 22); g.stroke();
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${weight} ${size}px ${FONT}`; const y = sub ? h * 0.42 : h / 2 + 4;
-  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowOffsetY = 5; g.fillStyle = fg; g.fillText(text, w / 2, y, w - (art ? 290 : 90)); g.shadowColor = 'transparent';
+  g.fillStyle = fg; g.fillText(text, w / 2, y, w - (art ? 290 : 90));
   if (sub) { g.font = `600 ${Math.round(size * 0.32)}px ${FONT}`; g.fillStyle = edge; g.fillText(sub, w / 2, h * 0.77, w - 90); } art?.(g, w, h);
 }, { words: true });
 

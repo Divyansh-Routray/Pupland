@@ -140,9 +140,14 @@ function pointer() { // at most once a frame
 }
 
 // ── the loop. It lowers its own resolution a step if a device cannot keep up ──
-let dpr = Math.min(devicePixelRatio || 1, 1.5), slow = 0, seen = 0, last = 0, wasHome = false, wasYou = '';
+// How finely the fair is drawn. On the move it gives way a little if the computer struggles; standing still it goes back to full detail, so signs are sharp when you read them
+const DEV = devicePixelRatio || 1; let flow = Math.min(DEV, 1.5), sharp = Math.min(DEV, 2), dpr = flow, quiet2 = 0, wasP = new THREE.Vector3(), slow = 0, seen = 0, last = 0, wasHome = false, wasYou = '';
 function size() { renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); halos.forEach((m) => { m.uniforms.H.value = H * dpr / 2; }); }
-function pace(ms) { if (ms > 200) return; seen++; slow += ms; if (seen < 50) return; const avg = slow / seen; seen = slow = 0; if (avg > 21 && dpr > 0.75) { dpr = Math.max(0.75, dpr * 0.82); size(); } }
+function pace(ms) {
+  const moving = wasP.distanceToSquared(camera.position) > 1e-5; wasP.copy(camera.position); quiet2 = moving ? 0 : quiet2 + ms; const want = quiet2 > 260 ? Math.max(sharp, 1) : flow; if (want !== dpr) { dpr = want; size(); renderer.render(scene, camera); seen = slow = 0; return; }
+  if (ms > 200) return; seen++; slow += ms; if (seen < 40) return; const avg = slow / seen; seen = slow = 0;
+  if (quiet2 > 260) { if (avg > 34 && sharp > 1) sharp = Math.max(1, sharp * 0.8); } else if (avg > 21 && flow > 0.85) flow = Math.max(0.85, flow * 0.85); else if (avg < 14 && flow < Math.min(DEV, 1.5)) flow = Math.min(DEV, 1.5, flow * 1.12);
+}
 addEventListener('resize', () => { const w = W, h = H; measure(); if (w !== W || Math.abs(h - H) > 1) size(); });
 function frame(now) {
   requestAnimationFrame(frame); const ms = now - last, dt = Math.min(0.05, Math.max(0, ms / 1000)); last = now; view.T += dt; clock.value = reduce ? 0 : view.T; view.room = room;
