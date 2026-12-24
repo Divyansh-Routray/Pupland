@@ -10,8 +10,8 @@ const ok = (l) => (Array.isArray(l) ? l : []).filter((i) => i && KINDS.includes(
 let user = null, server = false, canLogin = false, items = new Map(), out = [], busy = false, timer = 0, loading = false;
 const put = (m, i) => { const o = m.get(key(i)); if (o) { o.n += i.n; o.at = Math.min(o.at, i.at); } else m.set(key(i), { k: i.k, id: i.id, n: i.n, at: i.at }); };
 const outKey = () => 'pupOut:' + user.login;
-// addresses are worked out from the page's own folder, so the fair can live at a site's root or inside a folder like /static/pupland/
-const here = (path) => new URL('.' + path, document.baseURI).href;
+// addresses are worked out to match the root, so the fair can live at a site's root or inside a folder like /static/pupland/
+const here = (path) => new URL(path.replace(/^\/?/, '/'), window.location.origin).href;
 async function call(path, o = {}) { const r = await fetch(here(path), { credentials: 'same-origin', ...o, ...(o.body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) }) }); if (!(r.headers.get('content-type') || '').includes('json')) throw Object.assign(new Error('No server'), { status: 0 }); const d = await r.json(); if (!r.ok) throw Object.assign(new Error(d.error || 'Something went wrong.'), { status: r.status }); return d; }
 // winnings wait in `out` (and in this browser) until the server has them, so a dropped connection loses nothing
 async function flush() {
@@ -26,7 +26,7 @@ function add(k, id) {
   tell(); if (!had) { const b = $('#me-col'); b.classList.remove('up'); void b.offsetWidth; b.classList.add('up'); } return { fresh: !had, n: had + 1 };
 }
 const login = () => { location.href = here('/auth/twitch'); };
-async function logout() { try { await call('/api/logout', { method: 'POST' }); } catch (e) { toast('Could not log out. Try again.'); return; } user = null; out = []; startGuest(); toast('Logged out.'); }
+async function logout() { location.href = here('/auth/twitch/logout'); };
 
 // quotes and clips are known by a short id made from their words or their link
 const words = (q) => String(q).replace(/["“”]/g, '').replace(/\s*-\s*[^-]{1,60}$/, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -40,7 +40,7 @@ function draw(kind, pool, weight = () => 1) { const seen = (x) => items.get(kind
 // ── the corner buttons ──
 const colB = $('#me-col'), logB = $('#me-in'), faceB = $('#me-face');
 const count = () => [...items.values()].filter((i) => known1(i)).length, known1 = (i) => (i.k === 'quote' ? quotes.has(i.id) : i.k === 'clip' ? clips.has(i.id) : i.k === 'look' ? /^look\d+$/.test(i.id) : /^\w+(\.\w+){1,2}$/.test(i.id));
-function paint() { $('b', colB).textContent = loading ? '…' : count().toLocaleString('en'); colB.setAttribute('aria-label', `Your collection, ${count()} found`); logB.hidden = !!user || !canLogin; faceB.hidden = !user; if (user) { const im = $('img', faceB); im.src = user.avatar || 'pup_icon.png'; $('span', faceB).textContent = user.name; faceB.setAttribute('aria-label', `Logged in as ${user.name}. Open your collection`); } }
+function paint() { $('b', colB).textContent = loading ? '…' : count().toLocaleString('en'); colB.setAttribute('aria-label', `Your collection, ${count()} found`); logB.hidden = !!user || !canLogin; faceB.hidden = !user; if (user) { const im = $('img', faceB); im.src = user.avatar || 'pup_icon.png'; $('span', faceB).textContent = user.displayName; faceB.setAttribute('aria-label', `Logged in as ${user.displayName}. Open your collection`); } }
 let tt = 0; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 4200); }
 
 // ── the collection ──
@@ -48,7 +48,7 @@ const box = $('#col'), grid = $('#col-grid'), tabs = [...box.querySelectorAll('[
 const TOTAL = { balloon: 80, floss: 20, look: (CONFIG.looks || []).length, clip: clips.size, quote: quotes.size }, LABEL = { balloon: 'balloons', floss: 'flosses', look: 'looks', clip: 'clips', quote: 'quotes' }, WHERE = { look: 'Win them from the capsule machine.', balloon: 'Every shape, colour and way of pumping makes a different one.', floss: 'Four sugars, five ways to spin them.', clip: 'Win them at the arcade and the shooting range.', quote: 'Scoop them out of the goldfish pool.' };
 const thumb = (i) => { const k = key(i); if (!thumbs.has(k)) { const r = window.PUP_ROOMS?.[i.k]?.thumb?.(i.id); if (r) thumbs.set(k, r); } return thumbs.get(k); };
 function render() {
-  const mine = [...items.values()].filter(known1).sort((a, b) => b.at - a.at); $('#col-who').textContent = user ? `${user.name}’s collection` : 'Your collection';
+  const mine = [...items.values()].filter(known1).sort((a, b) => b.at - a.at); $('#col-who').textContent = user ? `${user.displayName}’s collection` : 'Your collection';
   $('#col-note').textContent = user ? 'Saved to your Twitch account.' : canLogin ? 'Kept in this browser for now. Log in to keep it on every device.' : 'Kept in this browser.'; $('#col-in').hidden = !!user || !canLogin; $('#col-out').hidden = $('#col-del').hidden = !user;
   tabs.forEach((t) => { const k = t.dataset.k, n = mine.filter((i) => i.k === k).length, on = k === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $('small', t).textContent = `${n}/${TOTAL[k]}`; }); grid.setAttribute('aria-labelledby', 'tab-' + tab); grid.className = 'col-grid g-' + tab;
   const rows = mine.filter((i) => i.k === tab); $('#col-play').hidden = tab !== 'clip' || !only; const left = TOTAL[tab] - rows.length; $('#col-left').textContent = rows.length ? (left > 0 ? `${left} ${LABEL[tab]} still to find. ${WHERE[tab]}` : `That is every one of the ${LABEL[tab]}. Unreal.`) : `None yet. ${WHERE[tab]}`;
