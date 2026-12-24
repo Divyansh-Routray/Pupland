@@ -7,17 +7,17 @@ window.CONFIG = {
     longest: '48h', // I think the pupathon was 48 hours technically but it was split up due to having to restart the stream
     day: 'Sunday', // day of the week with the most streams
     panic: 264, // from !panic
-    week: [30, 28, 35, 40, 78, 56, 22], // streams on each weekday, Monday first
-    months: null, // hours streamed each month, January first, 12 numbers from TwitchTracker. null hides the busiest-month slide
-    games: null, // how many different games and categories were streamed. null leaves it out
+    week: [30, 28, 35, 40, 78, 56, 122], // streams on each weekday, Monday first
+    months: [121, 139, 129, 126, 165, 191, 159, 118, 163, 116, 109, 111], // hours streamed each month, January first, 12 numbers from TwitchTracker. null hides the busiest-month slide
+    games: 33, // how many different games and categories were streamed. null leaves it out
     // Wrapped never shows viewers, followers or subs: only time live, games, days and moments.
     moments: ['The 3AM panic', 'Impossible comeback', 'The chair slip'],
     top: [
-      ['Just Chatting', 410],
-      ['Horror Game', 320],
-      ['Roguelike', 260],
-      ['Platformer', 190],
-      ['Party Game', 120],
+      ['ARC Raiders', 614],
+      ['Marvel Rivals', 438],
+      ['Clair Obscur: Expedition 33', 79],
+      ['Mistfall', 50],
+      ['Apex Legends', 49],
     ],
   },
   // Pup's looks: the models shown in the gallery booth and in Wrapped. Files are in assets/looks; rename them freely.
