@@ -26,7 +26,7 @@ function add(k, id) {
   tell(); if (!had) { const b = $('#me-col'); b.classList.remove('up'); void b.offsetWidth; b.classList.add('up'); } return { fresh: !had, n: had + 1 };
 }
 const login = () => { location.href = here('/auth/twitch'); };
-async function logout() { try { await call('/auth/twitch/logout', { method: 'POST' }); } catch (e) { toast('Could not log out. Try again.'); return; } user = null; out = []; startGuest(); toast('Logged out.'); }
+async function logout() { location.href = here('/auth/twitch/logout'); };
 
 // quotes and clips are known by a short id made from their words or their link
 const words = (q) => String(q).replace(/["“”]/g, '').replace(/\s*-\s*[^-]{1,60}$/, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
