@@ -75,6 +75,7 @@ function setActive(i) {
   const c = cards.find((x) => +x.dataset.i === i); if (c) document.documentElement.style.setProperty('--card', c.offsetHeight + 'px'); // on phones the map sits just above the card
 }
 document.querySelectorAll('[data-next]').forEach((b) => b.addEventListener('click', () => scrollToStop(+b.dataset.next)));
+document.querySelectorAll('[data-prev]').forEach((b) => b.addEventListener('click', () => scrollToStop(+b.dataset.prev)));
 
 // ── going in: straight ahead through the doorway, or up to the counter, while the room fades in. Coming out is the same walk backwards ──
 const DOOR = { arcade: [1.3, 1.45, -2], cinema: [1.3, 1.45, -2], wrapped: [1.1, 1.5, -3], balloon: [3.1, 2.0, 0], floss: [3.1, 2.0, 0], range: [3.3, 2.0, -1], quotes: [4.1, 1.9, 2.4, 0.6], stats: [2.6, 3.1, 0], looks: [3.1, 2.0, 0] }; // how far from the stall's middle to stop, eye height, and where to look
@@ -147,14 +148,14 @@ function frame(now) {
 }
 
 // ── building it, a piece at a time, so the page is never frozen while it loads ──
-const breathe = () => new Promise((r) => setTimeout(r));
+let built = 0.08; const breathe = () => { built = Math.min(0.9, built + 0.06); window.pupLoad?.(built); return new Promise((r) => setTimeout(r)); };
 (async () => {
   STALLS.forEach((s) => { s.a = s.id === 'wrapped' ? BIGTOP_A : -Math.PI / 2 + s.at * TAU / 5; }); measure(); size(); cameraAt(0);
   const fonts = Promise.all(['800 40px "Grenze Gotisch"', '600 40px "Grenze Gotisch"', '700 20px Barlow'].map((f) => document.fonts.load(f))).catch(() => {}); let lateFonts = false;
   buildGround(); await Promise.race([fonts, new Promise((r) => setTimeout(() => { lateFonts = true; r(); }, 700))]); // signs are painted with the real lettering, unless the fonts are slow: then they are repainted
   await buildStalls(breathe); bake(); hangLights(); standIns(); size(); await breathe(); buildTrees(); buildWheel(); buildLife(); await breathe();
   camera.lookAt(look); camera.fov = baseFov; camera.updateProjectionMatrix(); stepSky(); stepWorld(0, 0.001); size(); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; try { await renderer.compileAsync(scene, camera); } catch (e) {}
-  measure(); requestAnimationFrame((t) => { last = t; frame(t); document.body.classList.add('ready'); }); await new Promise((r) => setTimeout(r, 60)); // the fair is up: Gatsby and Tony follow a moment later
+  window.pupLoad?.(0.95); measure(); requestAnimationFrame((t) => { last = t; frame(t); document.body.classList.add('ready'); window.pupLoad?.(1); }); await new Promise((r) => setTimeout(r, 60)); // the fair is up: Gatsby and Tony follow a moment later
   const P = await import('./fair/pets.js'); P.stepPets(0.016); stepPets = P.stepPets; yardAt = P.yardAt; petHits = [...P.petHits, ST('pets').group.userData.wallHit];
   if (lateFonts) fonts.then(() => lettered.forEach((t) => t.userData.repaint()));
 })();

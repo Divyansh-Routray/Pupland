@@ -5,6 +5,7 @@ import './stats.js';
 import './clips.js';
 import './account.js';
 import './rooms.js';
+import './tent.js';
 import './stands.js';
 import './pets.js';
 import './looks.js';

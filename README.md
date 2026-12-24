@@ -19,6 +19,7 @@ so never edit it by hand, and always commit and upload it together with the page
 (or `bash scripts/build.sh`; it installs what it needs the first time).
 
 - `src/data.js`: `CONFIG`, with the clips, quotes, stats, videos and Wrapped numbers.
+- `tools/wrapped-maker.html`: once a year, open it (from the running site or the repo folder), drop in TwitchTracker's streams and games pages saved from your browser, and paste what it gives you into `wrapped` in `src/data.js`. It ignores viewers and followers.
 - `src/fair.js`: camera stops, scrolling, minimap, going in and out of stalls. `src/fair/core.js`: colours, materials and shapes.
   `src/fair/stalls.js`: every stall and its lanterns. `src/fair/world.js`: ground, trees, wheel, sky, stray pets. `src/fair/pets.js`: Gatsby and Tony.
 - `src/app.js`: starts everything that is not 3D.

@@ -5,7 +5,7 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-const KINDS = ['balloon', 'floss', 'clip', 'quote'], key = (i) => i.k + '|' + i.id, subs = new Set(), tell = () => subs.forEach((f) => f());
+const KINDS = ['balloon', 'floss', 'look', 'clip', 'quote'], key = (i) => i.k + '|' + i.id, subs = new Set(), tell = () => subs.forEach((f) => f());
 const ok = (l) => (Array.isArray(l) ? l : []).filter((i) => i && KINDS.includes(i.k) && typeof i.id === 'string' && i.n > 0);
 let user = null, server = false, canLogin = false, items = new Map(), out = [], busy = false, timer = 0, loading = false;
 const put = (m, i) => { const o = m.get(key(i)); if (o) { o.n += i.n; o.at = Math.min(o.at, i.at); } else m.set(key(i), { k: i.k, id: i.id, n: i.n, at: i.at }); };
@@ -39,13 +39,13 @@ function draw(kind, pool, weight = () => 1) { const seen = (x) => items.get(kind
 
 // ── the corner buttons ──
 const colB = $('#me-col'), logB = $('#me-in'), faceB = $('#me-face');
-const count = () => [...items.values()].filter((i) => known1(i)).length, known1 = (i) => (i.k === 'quote' ? quotes.has(i.id) : i.k === 'clip' ? clips.has(i.id) : /^\w+(\.\w+){1,2}$/.test(i.id));
+const count = () => [...items.values()].filter((i) => known1(i)).length, known1 = (i) => (i.k === 'quote' ? quotes.has(i.id) : i.k === 'clip' ? clips.has(i.id) : i.k === 'look' ? /^look\d+$/.test(i.id) : /^\w+(\.\w+){1,2}$/.test(i.id));
 function paint() { $('b', colB).textContent = loading ? '…' : count().toLocaleString('en'); colB.setAttribute('aria-label', `Your collection, ${count()} found`); logB.hidden = !!user || !canLogin; faceB.hidden = !user; if (user) { const im = $('img', faceB); im.src = user.avatar || 'pup_icon.png'; $('span', faceB).textContent = user.name; faceB.setAttribute('aria-label', `Logged in as ${user.name}. Open your collection`); } }
 let tt = 0; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 4200); }
 
 // ── the collection ──
 const box = $('#col'), grid = $('#col-grid'), tabs = [...box.querySelectorAll('[role=tab]')]; let tab = 'balloon', only = null; const thumbs = new Map();
-const TOTAL = { balloon: 80, floss: 20, clip: clips.size, quote: quotes.size }, LABEL = { balloon: 'balloons', floss: 'flosses', clip: 'clips', quote: 'quotes' }, WHERE = { balloon: 'Every shape, colour and way of pumping makes a different one.', floss: 'Four sugars, five ways to spin them.', clip: 'Win them at the arcade and the shooting range.', quote: 'Scoop them out of the goldfish pool.' };
+const TOTAL = { balloon: 80, floss: 20, look: (CONFIG.looks || []).length, clip: clips.size, quote: quotes.size }, LABEL = { balloon: 'balloons', floss: 'flosses', look: 'looks', clip: 'clips', quote: 'quotes' }, WHERE = { look: 'Win them from the capsule machine.', balloon: 'Every shape, colour and way of pumping makes a different one.', floss: 'Four sugars, five ways to spin them.', clip: 'Win them at the arcade and the shooting range.', quote: 'Scoop them out of the goldfish pool.' };
 const thumb = (i) => { const k = key(i); if (!thumbs.has(k)) { const r = window.PUP_ROOMS?.[i.k]?.thumb?.(i.id); if (r) thumbs.set(k, r); } return thumbs.get(k); };
 function render() {
   const mine = [...items.values()].filter(known1).sort((a, b) => b.at - a.at); $('#col-who').textContent = user ? `${user.name}’s collection` : 'Your collection';

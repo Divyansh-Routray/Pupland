@@ -10,11 +10,50 @@
 <link rel="preload" href="assets/fonts/barlow-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/barlow-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/grenze-gotisch-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/pup-logo.webp" as="image">
+<style id="ld-css">
+/* the loading screen: closed curtains, and Pup hopping along a string of lights that come on as the fair builds. Only transforms and opacity move, so it stays smooth while the page is busy */
+#ld{position:fixed;inset:0;z-index:99999;overflow:hidden;color:#fff4fa;font-family:Barlow,system-ui,sans-serif}#ld.gone{display:none}
+.ld-cur{position:absolute;top:0;bottom:0;width:51%;background:linear-gradient(#0d0a1199,#0d0a1100 30%,#0d0a1100 62%,#0d0a11cc),repeating-linear-gradient(90deg,#4a0d2c 0,#8d1b52 14px,#c02d70 24px,#8d1b52 36px,#4a0d2c 54px,#360820 60px);transition:transform 1.05s cubic-bezier(.75,0,.2,1);will-change:transform}
+.ld-cur.l{left:0;transform-origin:0 0;box-shadow:6px 0 0 #ffd08a,18px 0 40px #000a}.ld-cur.r{right:0;transform-origin:100% 0;box-shadow:-6px 0 0 #ffd08a,-18px 0 40px #000a}
+.ld-cur.r{clip-path:inset(0 0 0 6px)}
+#ld:after{content:"";position:absolute;left:0;right:0;top:0;height:84px;background:radial-gradient(ellipse 50px 60px at 50px 16px,#a01f5c 0 92%,#ffd08a 93% 100%,transparent 101%) 0 0/100px 84px repeat-x;filter:drop-shadow(0 10px 12px #0007);transition:transform .8s .25s cubic-bezier(.7,0,.3,1)}
+.ld-c{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;background:radial-gradient(56vmin 44vmin at 50% 50%,#0d0a11d9,#0d0a1100);transition:opacity .35s,transform .5s cubic-bezier(.5,0,.8,.4)}
+.ld-t{margin:0;font:800 clamp(64px,12vw,120px)/.9 "Grenze Gotisch",Georgia,serif;color:#fff4fa;text-shadow:0 4px 0 #c9206b,0 0 40px #ff5c9f99}
+.ld-t i{display:inline-block;font-style:normal;animation:ldIn .7s cubic-bezier(.2,1.5,.3,1) backwards;animation-delay:calc(var(--i)*60ms)}
+.ld-w{position:relative;width:min(560px,82vw);aspect-ratio:560/150}
+.ld-w svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ld-w path{fill:none;stroke:#0d0a11;stroke-width:4}.ld-w .off{fill:#5a2a45}.ld-w .on{opacity:0;transform:scale(.4);transform-box:fill-box;transform-origin:50% 50%;transition:opacity .25s,transform .45s cubic-bezier(.2,2,.4,1)}.ld-w .on.lit{opacity:1;transform:none}
+.ld-p{position:absolute;left:0;top:0;width:100%;height:100%;transition:transform .45s cubic-bezier(.3,.6,.4,1);will-change:transform}
+.ld-p i{position:absolute;left:0;bottom:36%;width:17%;margin-left:-8.5%;transform-origin:50% 100%;animation:ldHop .52s cubic-bezier(.4,0,.6,1) infinite alternate}.ld-p img{display:block;width:100%}
+.ld-s{margin:0;padding:10px 18px;border-radius:999px;background:#0d0a11cc;font:700 15px/1.2 Barlow,system-ui,sans-serif;color:#f3edef}.ld-s b{color:#ffd08a;font-variant-numeric:tabular-nums;margin-left:.6em}
+#ld.out .ld-cur.l{transform:translateX(-104%) skewX(7deg)}#ld.out .ld-cur.r{transform:translateX(104%) skewX(-7deg)}#ld.out .ld-c{opacity:0;transform:scale(1.12)}#ld.out:after{transform:translateY(-120%)}
+@keyframes ldIn{from{opacity:0;transform:translateY(.5em) rotate(12deg)}}@keyframes ldHop{0%{transform:scale(1.1,.9)}25%{transform:none}100%{transform:translateY(-34%) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.ld-cur,#ld:after{transition:opacity .4s}#ld.out .ld-cur.l,#ld.out .ld-cur.r,#ld.out:after{transform:none;opacity:0}.ld-p i,.ld-t i{animation:none}}
+</style>
 <link rel="stylesheet" href="build/style.css">
 <script src="build/app.js" defer></script>
 <script src="build/fair.js" defer></script>
 </head>
 <body>
+<div id="ld" role="status" aria-label="Loading Pupland">
+  <i class="ld-cur l"></i><i class="ld-cur r"></i>
+  <div class="ld-c"><p class="ld-t" aria-hidden="true"><i style="--i:0">P</i><i style="--i:1">u</i><i style="--i:2">p</i><i style="--i:3">l</i><i style="--i:4">a</i><i style="--i:5">n</i><i style="--i:6">d</i></p>
+    <div class="ld-w" aria-hidden="true"><svg viewBox="0 0 560 150"><path d="M14 92Q280 160 546 92"/><circle class="off" cx="14" cy="100" r="7"/><circle class="off" cx="58" cy="110" r="7"/><circle class="off" cx="103" cy="119" r="7"/><circle class="off" cx="147" cy="126" r="7"/><circle class="off" cx="191" cy="130" r="7"/><circle class="off" cx="236" cy="133" r="7"/><circle class="off" cx="280" cy="134" r="7"/><circle class="off" cx="324" cy="133" r="7"/><circle class="off" cx="369" cy="130" r="7"/><circle class="off" cx="413" cy="126" r="7"/><circle class="off" cx="457" cy="119" r="7"/><circle class="off" cx="502" cy="110" r="7"/><circle class="off" cx="546" cy="100" r="7"/><g class="on"><circle cx="14" cy="100" r="24" fill="#ffd08a" opacity=".22"/><circle cx="14" cy="100" r="14" fill="#ffd08a" opacity=".35"/><circle cx="14" cy="100" r="7.5" fill="#fff6e0"/></g><g class="on"><circle cx="58" cy="110" r="24" fill="#ff7db4" opacity=".22"/><circle cx="58" cy="110" r="14" fill="#ff7db4" opacity=".35"/><circle cx="58" cy="110" r="7.5" fill="#fff6e0"/></g><g class="on"><circle cx="103" cy="119" r="24" fill="#81d8d0" opacity=".22"/><circle cx="103" cy="119" r="14" fill="#81d8d0" opacity=".35"/><circle cx="103" cy="119" r="7.5" fill="#fff6e0"/></g><g class="on"><circle cx="147" cy="126" r="24" fill="#ffd08a" opacity=".22"/><circle cx="147" cy="126" r="14" fill="#ffd08a" opacity=".35"/><circle cx="147" cy="126" r="7.5" fill="#fff6e0"/></g><g class="on"><circle cx="191" cy="130" r="24" fill="#ff7db4" opacity=".22"/><circle cx="191" cy="130" r="14" fill="#ff7db4" opacity=".35"/><circle cx="191" cy="130" r="7.5" fill="#fff6e0"/></g><g class="on"><circle cx="236" cy="133" r="24" fill="#81d8d0" opacity=".22"/><circle cx="236" cy="133" r="14" fill="#81d8d0" opacity=".35"/><circle cx="236" cy="133" r="7.5" fill="#fff6e0"/></g><g class="on"><circle cx="280" cy="134" r="24" fill="#ffd08a" opacity=".22"/><circle cx="280" cy="134" r="14" fill="#ffd08a" opacity=".35"/><circle cx="280" cy="134" r="7.5" fill="#fff6e0"/></g><g class="on"><circle cx="324" cy="133" r="24" fill="#ff7db4" opacity=".22"/><circle cx="324" cy="133" r="14" fill="#ff7db4" opacity=".35"/><circle cx="324" cy="133" r="7.5" fill="#fff6e0"/></g><g class="on"><circle cx="369" cy="130" r="24" fill="#81d8d0" opacity=".22"/><circle cx="369" cy="130" r="14" fill="#81d8d0" opacity=".35"/><circle cx="369" cy="130" r="7.5" fill="#fff6e0"/></g><g class="on"><circle cx="413" cy="126" r="24" fill="#ffd08a" opacity=".22"/><circle cx="413" cy="126" r="14" fill="#ffd08a" opacity=".35"/><circle cx="413" cy="126" r="7.5" fill="#fff6e0"/></g><g class="on"><circle cx="457" cy="119" r="24" fill="#ff7db4" opacity=".22"/><circle cx="457" cy="119" r="14" fill="#ff7db4" opacity=".35"/><circle cx="457" cy="119" r="7.5" fill="#fff6e0"/></g><g class="on"><circle cx="502" cy="110" r="24" fill="#81d8d0" opacity=".22"/><circle cx="502" cy="110" r="14" fill="#81d8d0" opacity=".35"/><circle cx="502" cy="110" r="7.5" fill="#fff6e0"/></g><g class="on"><circle cx="546" cy="100" r="24" fill="#ffd08a" opacity=".22"/><circle cx="546" cy="100" r="14" fill="#ffd08a" opacity=".35"/><circle cx="546" cy="100" r="7.5" fill="#fff6e0"/></g></svg><div class="ld-p"><i><img src="assets/pup-logo.webp" alt=""></i></div></div>
+    <p class="ld-s"><span>Opening the gates</span><b>0%</b></p></div>
+</div>
+<script>
+// follows the fair as it really builds: each light is a thirteenth of the work, and the curtains part when it is ready
+(function(){var ld=document.getElementById('ld'),pup=ld.querySelector('.ld-p'),on=ld.querySelectorAll('.on'),txt=ld.querySelector('.ld-s span'),pct=ld.querySelector('.ld-s b'),shown=0,real=0,done=false,t0=Date.now();
+var LINES=[[0,'Opening the gates'],[.2,'Raising the tents'],[.45,'Stocking the plushies'],[.65,'Hanging the lanterns'],[.8,'Waking up Gatsby and Tony'],[.95,'Almost there']];
+function draw(){var p=shown,k=0.025+.95*p;pup.style.transform='translate('+(k*100)+'%,'+(4*34*p*(1-p)/150*100)+'%)';for(var j=0;j<on.length;j++)if(p>=j/12-.02)on[j].classList.add('lit');pct.textContent=Math.round(p*100)+'%';for(var i=LINES.length-1;i>=0;i--)if(p>=LINES[i][0]){if(txt.textContent!==LINES[i][1])txt.textContent=LINES[i][1];break}}
+window.pupLoad=function(p){real=Math.max(real,Math.min(1,p))};
+(function tick(){if(done)return;var creep=Math.min(.18,(Date.now()-t0)/9000);shown+=(Math.max(real,creep)-shown)*.14;draw();if(real>=1&&shown>.985)finish();else requestAnimationFrame(tick)})();
+function finish(){if(done)return;done=true;shown=1;draw();setTimeout(function(){ld.classList.add('out');setTimeout(function(){ld.classList.add('gone')},1150)},320)}
+new MutationObserver(function(){if(document.body.classList.contains('ready'))real=1}).observe(document.body,{attributes:true,attributeFilter:['class']});
+var c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))addEventListener('load',function(){real=1});
+setTimeout(function(){real=1},20000);})();
+</script>
 <header class="bar">
   <a class="brand" href="#top" onclick="(window.goTop?goTop():scrollTo(0,0));return false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5S2.5 12.7 2.5 7.6A4 4 0 0110 5.6a4 4 0 017.5 2C17.5 12.7 10 17.5 10 17.5z"/></svg>Pupland</a>
   <div class="bar-r">
@@ -37,52 +76,52 @@
     <article class="stop" data-i="1" aria-labelledby="st1">
       <h2 id="st1">Arcade</h2>
       <p class="line">A claw machine full of plushies. Every catch hides a clip from the stream.</p>
-      <div class="acts"><sakuga-button data-enter="arcade">Enter the arcade</sakuga-button><button class="ghost" data-next="2">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="arcade">Enter the arcade</sakuga-button><button class="ghost" data-next="2">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="0" aria-label="Back to the top view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Top view</button></div>
     </article>
     <article class="stop" data-i="2" aria-labelledby="st2">
       <h2 id="st2">Balloon stand</h2>
       <p class="line">Work the pump. Keep the needle in the pink, then let your balloon go.</p>
-      <div class="acts"><sakuga-button data-enter="balloon">Blow one up</sakuga-button><button class="ghost" data-next="3">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="balloon">Blow one up</sakuga-button><button class="ghost" data-next="3">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="1" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="3" aria-labelledby="st3">
       <h2 id="st3">Shooting range</h2>
       <p class="line">Ten shots at gliding ducks. More hits, rarer clip.</p>
-      <div class="acts"><sakuga-button data-enter="range">Step up to the range</sakuga-button><button class="ghost" data-next="4">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="range">Step up to the range</sakuga-button><button class="ghost" data-next="4">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="2" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="4" aria-labelledby="st4">
       <h2 id="st4">Candy floss</h2>
       <p class="line">Circle the stick round the bowl. How fast you spin decides what comes out.</p>
-      <div class="acts"><sakuga-button data-enter="floss">Spin some floss</sakuga-button><button class="ghost" data-next="5">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="floss">Spin some floss</sakuga-button><button class="ghost" data-next="5">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="3" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="5" aria-labelledby="st5">
       <h2 id="st5">Kingyo scooping</h2>
       <p class="line">Scoop a goldfish with a paper poi. Its colour picks the quote.</p>
-      <div class="acts"><sakuga-button data-enter="quotes">Pick up a poi</sakuga-button><button class="ghost" data-next="6">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="quotes">Pick up a poi</sakuga-button><button class="ghost" data-next="6">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="4" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="6" aria-labelledby="st6">
       <h2 id="st6">Pup’s looks</h2>
       <p class="line">Every model Pup has worn, from the first one to the chibis.</p>
-      <div class="acts"><sakuga-button data-enter="looks">See the looks</sakuga-button><button class="ghost" data-next="7">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="looks">See the looks</sakuga-button><button class="ghost" data-next="7">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="5" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="7" aria-labelledby="st7">
       <h2 id="st7">Scoreboard</h2>
       <p class="line">Panics, Zanget crashouts, Gatsby borks and every battle lost to gravity.</p>
-      <div class="acts"><sakuga-button data-enter="stats">Read the scoreboard</sakuga-button><button class="ghost" data-next="8">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="stats">Read the scoreboard</sakuga-button><button class="ghost" data-next="8">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="6" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="8" aria-labelledby="st8">
       <h2 id="st8">Gatsby and Tony</h2>
       <p class="line">Pet them, throw them treats, and pin a note on the message wall behind them.</p>
-      <div class="acts"><sakuga-button data-enter="pets">Say hello</sakuga-button><button class="ghost" data-next="9">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="pets">Say hello</sakuga-button><button class="ghost" data-next="9">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="7" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="9" aria-labelledby="st9">
       <h2 id="st9">Fan cinema</h2>
       <p class="line">Edits, animations and short films made by chat.</p>
-      <div class="acts"><sakuga-button data-enter="cinema">Take a seat</sakuga-button><button class="ghost" data-next="10">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="cinema">Take a seat</sakuga-button><button class="ghost" data-next="10">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="8" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="10" aria-labelledby="st10">
       <h2 id="st10">The big top</h2>
       <p class="line">The year on stream as a story you tap through, with a card pack at the end.</p>
-      <div class="acts"><sakuga-button data-enter="wrapped">Open Pup Wrapped</sakuga-button><button class="ghost" data-next="0">Back to top<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="wrapped">Open Pup Wrapped</sakuga-button><button class="ghost" data-next="0">Back to top<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button><button class="ghost prev" data-prev="9" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <nav id="ringmap" aria-label="Map of the fair">
       <div class="mm"><svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="mm-clip"><circle r="48"/></clipPath><pattern id="mm-chk" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#ff5c9f"/><rect width="2" height="2" fill="#17121c"/><rect x="2" y="2" width="2" height="2" fill="#17121c"/></pattern><pattern id="mm-str" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#fff"/><rect width="1.5" height="3" fill="#ff5c9f"/></pattern><pattern id="mm-str2" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="#fff"/><rect width="1.5" height="3" fill="#81D8D0"/></pattern></defs><g clip-path="url(#mm-clip)"><circle r="50" fill="#27504a"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#4a3f55" transform="rotate(-144.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#4a3f55" transform="rotate(-72.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#4a3f55" transform="rotate(0.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#4a3f55" transform="rotate(72.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#4a3f55" transform="rotate(144.0)"/><circle cx="-19.3" cy="38.6" r="2.3" fill="#3f8f88"/><circle cx="-43.0" cy="-9.9" r="3.5" fill="#3f8f88"/><circle cx="9.4" cy="41.8" r="2.3" fill="#c9206b"/><circle cx="37.4" cy="24.0" r="3.5" fill="#3f8f88"/><circle cx="-40.4" cy="-15.0" r="2.4" fill="#c9206b"/><circle cx="32.4" cy="29.6" r="2.3" fill="#2f6b64"/><circle cx="-39.1" cy="-18.8" r="3.0" fill="#3f8f88"/><circle cx="12.4" cy="43.8" r="3.3" fill="#c9206b"/><circle cx="-28.1" cy="33.3" r="3.2" fill="#2f6b64"/><circle cx="-45.9" cy="-7.3" r="2.6" fill="#c9206b"/><circle r="38" fill="#3a3044"/><circle r="30" fill="none" stroke="#4e4159" stroke-width=".8"/><circle r="22" fill="none" stroke="#4e4159" stroke-width=".8"/><circle r="38" fill="none" stroke="#3fa89f" stroke-width="1.8"/><line x1="0" y1="0" x2="6.4" y2="-26.2" stroke="#ff5c9f" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="26.9" y2="-2.0" stroke="#ff5c9f" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="10.2" y2="25.0" stroke="#ff5c9f" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="-20.6" y2="17.4" stroke="#ff5c9f" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="-23.0" y2="-14.2" stroke="#ff5c9f" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><g class="mm-top"><path d="M0 0L9.00 0.00A9 9 0 0 1 8.11 3.90Z" fill="#f3edef"/><path d="M0 0L8.11 3.90A9 9 0 0 1 5.61 7.04Z" fill="#ff5c9f"/><path d="M0 0L5.61 7.04A9 9 0 0 1 2.00 8.77Z" fill="#f3edef"/><path d="M0 0L2.00 8.77A9 9 0 0 1 -2.00 8.77Z" fill="#ff5c9f"/><path d="M0 0L-2.00 8.77A9 9 0 0 1 -5.61 7.04Z" fill="#f3edef"/><path d="M0 0L-5.61 7.04A9 9 0 0 1 -8.11 3.90Z" fill="#ff5c9f"/><path d="M0 0L-8.11 3.90A9 9 0 0 1 -9.00 0.00Z" fill="#f3edef"/><path d="M0 0L-9.00 0.00A9 9 0 0 1 -8.11 -3.90Z" fill="#ff5c9f"/><path d="M0 0L-8.11 -3.90A9 9 0 0 1 -5.61 -7.04Z" fill="#f3edef"/><path d="M0 0L-5.61 -7.04A9 9 0 0 1 -2.00 -8.77Z" fill="#ff5c9f"/><path d="M0 0L-2.00 -8.77A9 9 0 0 1 2.00 -8.77Z" fill="#f3edef"/><path d="M0 0L2.00 -8.77A9 9 0 0 1 5.61 -7.04Z" fill="#ff5c9f"/><path d="M0 0L5.61 -7.04A9 9 0 0 1 8.11 -3.90Z" fill="#f3edef"/><path d="M0 0L8.11 -3.90A9 9 0 0 1 9.00 -0.00Z" fill="#ff5c9f"/><circle r="9" fill="none" stroke="#0d0a11" stroke-width="1.2"/><circle r="1.6" fill="#81D8D0"/></g><g class="mm-st" data-st="1" transform="translate(0.0 -31.3)"><g transform="rotate(-180.0)"><rect x="-6.5" y="-4.5" width="13" height="10" rx="2.2" fill="url(#mm-chk)" stroke="#0d0a11" stroke-width="1.2"/><rect x="-6.5" y="-6" width="13" height="2.6" rx="1.3" fill="#81D8D0"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="2" transform="translate(18.4 -25.3)"><g transform="rotate(-144.0)"><rect x="-5.5" y="-4" width="11" height="8" rx="1.6" fill="#81d8d0" stroke="#0d0a11" stroke-width="1"/><path d="M-1.8-4v8M1.8-4v8" stroke="#17121c" stroke-width="1.6"/><circle cx="-2.6" cy="4.6" r="2" fill="#ff5c9f" stroke="#0d0a11" stroke-width=".7"/><circle cx="2.6" cy="4.6" r="2" fill="#f3edef" stroke="#0d0a11" stroke-width=".7"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="4" transform="translate(29.8 9.7)"><g transform="rotate(-72.0)"><rect x="-5.5" y="-4" width="11" height="8" rx="1.6" fill="#f3edef" stroke="#0d0a11" stroke-width="1"/><path d="M-1.8-4v8M1.8-4v8" stroke="#ff5c9f" stroke-width="1.6"/><circle r="2.9" fill="#ff9cc4" stroke="#0d0a11" stroke-width=".7"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="3" transform="translate(29.8 -9.7)"><g transform="rotate(-108.0)"><rect x="-6.5" y="-4" width="13" height="9" rx="2" fill="#f3edef" stroke="#0d0a11" stroke-width="1"/><rect x="-7" y="-6.5" width="14" height="4.4" rx="1.6" fill="url(#mm-str)"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="5" transform="translate(18.4 25.3)"><g transform="rotate(-36.0)"><rect x="-6" y="-1" width="12" height="7" rx="2" fill="#3fa89f" stroke="#0d0a11" stroke-width="1"/><circle cy="-5.2" r="3.6" fill="#81d8d0" stroke="#0d0a11" stroke-width="1.1"/><circle cx="-1" cy="-5.6" r=".9" fill="#ff7a45"/><circle cx="1.2" cy="-4.6" r=".8" fill="#ffd76a"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="6" transform="translate(0.0 31.3)"><g><rect x="-6" y="-5" width="12" height="10" rx="1.4" fill="#81d8d0" stroke="#0d0a11" stroke-width="1"/><rect x="-4" y="-3" width="8" height="6.4" rx=".6" fill="#2a1f33" stroke="#ffd76a" stroke-width=".7"/><circle cy="-.6" r="1.6" fill="#a8e6ff"/><path d="M-2.6 3.2a2.6 2.2 0 0 1 5.2 0z" fill="#17121c"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="7" transform="translate(-18.4 25.3)"><g transform="rotate(36.0)"><rect x="-7" y="-2" width="14" height="4.4" rx="1" fill="#17121c" stroke="#ff5c9f" stroke-width="1.2"/><path d="M-4 .2h3M1 .2h3" stroke="#81d8d0" stroke-width="1"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="8" transform="translate(-29.0 9.4)"><g><circle r="6.2" fill="#33524b" stroke="#0d0a11" stroke-width="1.1"/><ellipse cy="1.6" rx="2.3" ry="1.9" fill="#f3edef"/><circle cx="-2.7" cy="-.6" r="1" fill="#f3edef"/><circle cx="-1" cy="-2.2" r="1.05" fill="#f3edef"/><circle cx="1" cy="-2.2" r="1.05" fill="#f3edef"/><circle cx="2.7" cy="-.6" r="1" fill="#f3edef"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="9" transform="translate(-29.8 -9.7)"><g transform="rotate(108.0)"><rect x="-6.5" y="-4" width="13" height="9.5" rx="2" fill="#c9206b" stroke="#0d0a11" stroke-width="1.1"/><rect x="-7.5" y="-6.4" width="15" height="3" rx="1.5" fill="#f3edef" stroke="#ffd76a" stroke-width=".8"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="10"><g transform="translate(6.5 -6.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g id="mm-you" class="sky"><g class="mm-head"><path class="mm-cone" d="M0 0L21 -11A23.7 23.7 0 0 1 21 11Z"/><g class="mm-pup"><ellipse cx="-1.4" cy="-3.6" rx="1.6" ry="2.6" fill="#e9b98f" transform="rotate(-30 -1.4 -3.6)"/><ellipse cx="-1.4" cy="3.6" rx="1.6" ry="2.6" fill="#e9b98f" transform="rotate(30 -1.4 3.6)"/><circle r="4" fill="#f3edef" stroke="#0d0a11" stroke-width="1"/><circle cx="2.6" r="1.6" fill="#fff" stroke="#0d0a11" stroke-width=".6"/><circle cx="3.6" r=".7" fill="#0d0a11"/></g></g><g class="mm-bal"><path d="M-2.2 4.6h4.4l-.8 2.6h-2.8z" fill="#e9b98f"/><path d="M-2 4.6L-3.6 1M2 4.6L3.6 1" stroke="#0d0a11" stroke-width=".5"/><circle cy="-2" r="5.4" fill="#ff5c9f" stroke="#0d0a11" stroke-width="1"/><path d="M0-7.4C-2.4-4 -2.4 0 0 3.4" fill="none" stroke="#0d0a11" stroke-width=".8"/><circle cx="-1.8" cy="-4" r="1" fill="#fff" opacity=".8"/></g></g></g><circle r="48" fill="none" stroke="#0d0a11" stroke-width="3"/><circle r="49.4" fill="none" stroke="#ff5c9f" stroke-width="1.2" stroke-dasharray="1.5 3" stroke-linecap="round"/></svg><button data-i="1" data-name="Arcade" style="left:50.0%;top:18.7%" aria-label="Walk to Arcade"></button><button data-i="3" data-name="Shooting range" style="left:79.8%;top:40.3%" aria-label="Walk to Shooting range"></button><button data-i="5" data-name="Kingyo scooping" style="left:68.4%;top:75.3%" aria-label="Walk to Kingyo scooping"></button><button data-i="6" data-name="Pup’s looks" style="left:50.0%;top:81.3%" aria-label="Walk to Pup’s looks"></button><button data-i="7" data-name="Scoreboard" style="left:31.6%;top:75.3%" aria-label="Walk to Scoreboard"></button><button data-i="8" data-name="Gatsby and Tony" style="left:21.0%;top:59.4%" aria-label="Walk to Gatsby and Tony"></button><button data-i="9" data-name="Fan cinema" style="left:20.2%;top:40.3%" aria-label="Walk to Fan cinema"></button><button data-i="2" data-name="Balloon stand" style="left:68.4%;top:24.7%" aria-label="Walk to Balloon stand"></button><button data-i="4" data-name="Candy floss" style="left:79.8%;top:59.7%" aria-label="Walk to Candy floss"></button><button data-i="10" data-name="The big top" style="left:50.0%;top:50.0%" aria-label="Walk to The big top"></button><span id="mm-stamps" class="mm-stamps"></span><div class="mm-tag" id="mm-tag" role="status" aria-live="polite"><b></b><small></small></div></div><button class="mm-home" id="mm-home" type="button" aria-label="Back to the top view"><svg viewBox="0 0 40 74" aria-hidden="true"><path class="str" d="M20 47c-5 6 5 10 0 16s4 8 0 11"/><path class="bal" d="M20 3c10.5 0 17 8.6 17 18.4C37 33 28.6 42 20 43.5 11.4 42 3 33 3 21.4 3 11.6 9.5 3 20 3z"/><path class="knot" d="M16.6 43.2h6.8l-1.8 4h-3.2z"/><ellipse class="hi" cx="12.5" cy="15" rx="3.4" ry="6.2" transform="rotate(-24 12.5 15)"/></svg></button>
@@ -211,28 +250,48 @@
 
 <div class="room" id="room-stats" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="rt-stats">
   <div class="rbar"><sakuga-button class="leave" variant="secondary">Back to the fair</sakuga-button><button class="sound" type="button" aria-label="Sound on"><svg><use href="#i-sound"/></svg></button></div>
-  <div class="ri booth">
-    <div class="bside">
-      <h2 id="rt-stats">Counted on stream</h2>
-      <p class="lead">Everything chat keeps score of, on one board.</p>
-      <div class="practice"><p class="shelf-h">Practice panic</p><p class="note">Only counts on your screen. Go on.</p><button class="panicbtn" id="panic" type="button"><span>Panic</span></button><p class="mine"><b id="mypanic">0</b> practice panics</p></div>
-    </div>
-    <div class="bstage">
-      <div class="board" id="board">
-        <div class="b-hero"><p class="b-lab">Panic counter</p><div class="odo" data-stat="panic"></div><p class="b-note" id="note-panic"></p></div>
-        <div class="b-tiles" id="tiles"></div>
-        <div class="b-riv" id="b-riv"></div>
-        <p class="b-stream" id="b-stream"></p>
-      </div>
+  <div class="ri sb">
+    <header class="sb-marq"><svg class="sb-bulbs" aria-hidden="true"><rect pathLength="440"/><rect pathLength="440"/></svg><p class="sb-kick">Counted live by chat</p><h2 id="rt-stats">Scoreboard</h2></header>
+    <section class="sb-hero" aria-label="Panic counter">
+      <p class="sb-lab" id="sb-hero-lab">Panics</p>
+      <div class="sb-flaps" id="sb-flaps"></div>
+      <p class="sb-note" id="note-panic"></p>
+    </section>
+    <section class="sb-tally" aria-labelledby="sb-th"><div class="sb-th"><h3 id="sb-th">The tally</h3><p>Ranked, highest first</p></div><ol class="sb-list" id="sb-list"></ol></section>
+    <div class="sb-low">
+      <section class="sb-riv" id="b-riv" aria-label="Marvel Rivals heroes"></section>
+      <section class="sb-stream" aria-label="On stream"><h3>On stream</h3><div id="b-stream"></div></section>
     </div>
   </div>
 </div>
 
 <div class="room" id="room-looks" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="rt-looks">
   <div class="rbar"><sakuga-button class="leave" variant="secondary">Back to the fair</sakuga-button><button class="sound" type="button" aria-label="Sound on"><svg><use href="#i-sound"/></svg></button></div>
-  <div class="ri lk-ri">
-    <div class="lk-head"><h2 id="rt-looks">Pup’s looks</h2><p class="lead">Every model so far. Tap one to see it up close.</p></div>
-    <div class="lk-grid" id="lk-grid" role="list"></div>
+  <div class="ri gk">
+    <div class="gk-stage">
+      <div class="gk-mach" id="gk-mach">
+        <div class="gk-art back" id="gk-back" aria-hidden="true"></div>
+        <canvas id="gk-c" width="600" height="600" aria-label="The dome, full of capsules. Poke them."></canvas>
+        <div class="gk-art front" id="gk-front" aria-hidden="true"></div>
+        <div class="gk-screen" id="gk-screen" aria-hidden="true"></div>
+        <button class="gk-crank" id="gk-crank" type="button" aria-label="Turn the crank"><i></i></button>
+        <div class="gk-chute"><button class="gk-ball" id="gk-ball" type="button" aria-label="Open the capsule" hidden><i></i></button></div>
+      </div>
+      <button class="gk-pup" id="gk-pup" type="button" aria-label="Boop Pup"><span id="gk-say"></span><img src="assets/pup-logo.webp" alt=""></button>
+      <div class="gk-btns"><button class="bigbtn gk-go" id="gk-turn" type="button">Turn the crank</button><button class="btn2" id="gk-shake" type="button">Shake it</button></div>
+      <p class="gk-tip" id="gk-tip" role="status">Drag the crank round, or poke the capsules</p>
+    </div>
+    <div class="gk-side">
+      <svg class="sb-bulbs" aria-hidden="true"><rect pathLength="640"/><rect pathLength="640"/></svg>
+      <div class="gk-head"><h2 id="rt-looks">Pup’s looks</h2><p class="gk-count"><b id="gk-n">0</b><span>of <i id="gk-of">9</i> won</span></p></div>
+      <div class="gk-shelf" id="gk-shelf" role="list" aria-label="Your looks"></div>
+    </div>
+  </div>
+  <div class="gk-rev" id="gk-rev" aria-hidden="true">
+    <div class="gk-rays"></div>
+    <button class="gk-open" id="gk-open" type="button" aria-label="Crack the capsule"><i class="gk-half t"></i><i class="gk-half b"></i><svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 100l-16 -22l10 -14l-20 -30"/><path d="M100 100l26 -12l6 18l34 -8"/><path d="M100 100l-8 24l-24 4l-6 34M100 100l14 26l22 6l8 26"/></svg></button><p class="gk-hit" id="gk-hit">Tap it open</p>
+    <figure class="gk-card"><span class="gk-tag" id="gk-tag">New look!</span><div class="gk-pic"><img id="gk-img" alt=""></div><figcaption id="gk-name"></figcaption><p class="gk-sub" id="gk-sub"></p>
+      <div class="gk-acts"><button class="btn1" id="gk-again" type="button">Turn again</button><button class="btn2" id="gk-close" type="button">Close</button></div></figure>
   </div>
   <div class="lk-big" id="lk-big" aria-hidden="true"><button class="lk-x" type="button" aria-label="Close">×</button><button class="lk-nav" data-d="-1" type="button" aria-label="Previous look">‹</button><figure><img alt=""><figcaption></figcaption></figure><button class="lk-nav" data-d="1" type="button" aria-label="Next look">›</button></div>
 </div>
@@ -291,7 +350,7 @@
   <div class="sheet-in"><button class="sheet-x" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>
     <h2 id="col-who">Your collection</h2>
     <div class="col-acc"><span id="col-note"></span><button class="btn1" id="col-in" type="button" hidden>Log in with Twitch</button><button class="btn2" id="col-out" type="button" hidden>Log out</button><button class="lnk" id="col-del" type="button" hidden>Delete my data</button></div>
-    <div class="col-tabs" role="tablist" aria-label="Collection"><button role="tab" id="tab-balloon" data-k="balloon" type="button" aria-controls="col-grid">Balloons <small></small></button><button role="tab" id="tab-floss" data-k="floss" type="button" aria-controls="col-grid">Candy floss <small></small></button><button role="tab" id="tab-clip" data-k="clip" type="button" aria-controls="col-grid">Clips <small></small></button><button role="tab" id="tab-quote" data-k="quote" type="button" aria-controls="col-grid">Quotes <small></small></button></div>
+    <div class="col-tabs" role="tablist" aria-label="Collection"><button role="tab" id="tab-balloon" data-k="balloon" type="button" aria-controls="col-grid">Balloons <small></small></button><button role="tab" id="tab-floss" data-k="floss" type="button" aria-controls="col-grid">Candy floss <small></small></button><button role="tab" id="tab-look" data-k="look" type="button" aria-controls="col-grid">Looks <small></small></button><button role="tab" id="tab-clip" data-k="clip" type="button" aria-controls="col-grid">Clips <small></small></button><button role="tab" id="tab-quote" data-k="quote" type="button" aria-controls="col-grid">Quotes <small></small></button></div>
     <div class="clip-box" id="col-play" hidden></div>
     <p id="col-left"></p><div id="col-grid" role="tabpanel"></div>
   </div>

@@ -1,3 +1,4 @@
+import { animate, stagger, createTimeline, utils } from 'animejs';
 // Pupland rooms: everything inside the stalls.
 // One booth layout, one prize reveal, one sound kit, and the five games/pages that use them.
 // Data comes from CONFIG (defined just above this script in index.html).
@@ -31,12 +32,13 @@ const SND = (() => {
   };
   const tone = (f, t0, dur, type = 'sine', vol = 0.4, f2) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.03); };
   const noise = (t0, dur, vol, fc = 1200, q = 0.8, type = 'bandpass') => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nbuf; fl.type = type; fl.frequency.value = fc; fl.Q.value = q; g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); s.connect(fl); fl.connect(g); g.connect(master); s.start(t0); s.stop(t0 + dur + 0.02); };
-  // an animal voice: a buzzy source through a moving mouth filter, so it reads as a meow or a bark, not a beep
-  const voice = (t0, dur, pitch, mouth, vol, type = 'sawtooth') => { const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = type; pitch.forEach(([d, v], i) => i ? o.frequency.exponentialRampToValueAtTime(v, t0 + d) : o.frequency.setValueAtTime(v, t0)); f.type = 'bandpass'; f.Q.value = 3; mouth.forEach(([d, v], i) => i ? f.frequency.exponentialRampToValueAtTime(v, t0 + d) : f.frequency.setValueAtTime(v, t0)); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.03); g.gain.setValueAtTime(vol, t0 + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); o.connect(f); f.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05); };
-  // a purr: low rumble pulsing about 25 times a second, louder breathing in, softer breathing out
-  const purr = (t0, dur) => { const s = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain(), hum = ctx.createOscillator(), hg = ctx.createGain(); s.buffer = nbuf; s.loop = true; lp.type = 'lowpass'; lp.frequency.value = 380; lfo.frequency.value = 25; lg.gain.value = 0.5; am.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain); hum.type = 'triangle'; hum.frequency.value = 50; hg.gain.value = 0.25;
-    g.gain.setValueAtTime(0.0001, t0); const half = dur / 2; [[0, 0.75], [half, 0.4]].forEach(([d, v]) => { g.gain.exponentialRampToValueAtTime(v, t0 + d + 0.12); g.gain.exponentialRampToValueAtTime(v * 0.55, t0 + d + half * 0.8); }); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    s.connect(lp); lp.connect(am); hum.connect(hg); hg.connect(am); am.connect(g); g.connect(master); [s, lfo, hum].forEach((n) => { n.start(t0); n.stop(t0 + dur + 0.05); }); };
+  // the animals are real recordings (assets/sounds, sources in assets/sounds/README.md). Plain <audio>, so they also play when the page is opened from a folder
+  const tapes = {}; let purring = null;
+  const tape = (n, vol = 0.8, rate = 1) => { const src = tapes[n] ??= Object.assign(new Audio(`assets/sounds/${n}.mp3`), { preload: 'auto' }), a = src.cloneNode(); a.volume = vol; a.playbackRate = rate; a.preservesPitch = false; a.play().catch(() => {}); return a; };
+  const near = (r, d) => r * (1 + (Math.random() - 0.5) * d); // never quite the same twice
+  // purring goes on for as long as the stroking does, then fades away
+  const purr = (sec) => { const now = performance.now(); if (purring && !purring.a.ended) { purring.until = Math.max(purring.until, now + sec * 1000); return; } const a = tapes.purr ??= new Audio('assets/sounds/purr.mp3'), me = purring = { a, until: now + sec * 1000 }; a.loop = true; a.volume = 0.02; a.play().catch(() => {});
+    const tick = setInterval(() => { const left = me.until - performance.now(); a.volume = on ? Math.max(0, Math.min(0.85, left > 700 ? a.volume + 0.09 : left / 700 * 0.85)) : 0; if (left <= 0 || !on) { clearInterval(tick); a.pause(); if (purring === me) purring = null; } }, 50); };
   const play = (name, arg = 1) => {
     if (!on) return; try { ensure(); } catch (e) { return; } const t = ctx.currentTime;
     switch (name) {
@@ -45,16 +47,13 @@ const SND = (() => {
       case 'land': [784, 1175, 1568].forEach((f, i) => tone(f, t + i * 0.08, 0.4, 'triangle', 0.14)); break;
       case 'boom': tone(260, t, 0.5, 'sine', 0.08, 900); noise(t + 0.5, 0.7, 0.3, 380, 0.5, 'lowpass'); noise(t + 0.6, 0.8, 0.07, 6000, 0.5, 'highpass'); break;
       case 'squeak': tone(700 * arg, t, 0.12, 'triangle', 0.12, 980 * arg); noise(t, 0.16, 0.2, 1500, 0.5); break;
-      case 'purr': purr(t, arg > 1 ? 1.9 : 1.3); break;
-      case 'meow': { const p = arg || 1; voice(t, 0.55, [[0, 520 * p], [0.18, 780 * p], [0.55, 430 * p]], [[0, 700], [0.2, 1500], [0.55, 900]], 0.32); break; }
-      case 'mrrp': voice(t, 0.2, [[0, 430], [0.2, 640]], [[0, 600], [0.2, 1300]], 0.24); voice(t + 0.06, 0.12, [[0, 640], [0.12, 700]], [[0, 1300], [0.12, 1500]], 0.0001); noise(t, 0.2, 0.06, 300, 0.7, 'lowpass'); break;
-      case 'woof': voice(t, 0.17, [[0, 300], [0.05, 340], [0.17, 190]], [[0, 1100], [0.17, 600]], 0.5, 'sawtooth'); noise(t, 0.09, 0.35, 900, 0.9); break;
-      case 'arf': [0, 0.17].forEach((d, i) => { voice(t + d, 0.11, [[0, 520 + i * 60], [0.04, 600 + i * 60], [0.11, 360]], [[0, 1500], [0.11, 900]], 0.38, 'sawtooth'); noise(t + d, 0.06, 0.22, 1600, 0.9); }); break;
-      case 'whine': { const o = ctx.createOscillator(), g = ctx.createGain(), v = ctx.createOscillator(), vg = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(900, t); o.frequency.linearRampToValueAtTime(1350, t + 0.35); o.frequency.linearRampToValueAtTime(1050, t + 0.6); v.frequency.value = 9; vg.gain.value = 40; v.connect(vg); vg.connect(o.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.13, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62); o.connect(g); g.connect(master); o.start(t); v.start(t); o.stop(t + 0.65); v.stop(t + 0.65); break; }
-      case 'pant': for (let i = 0; i < 6; i++) noise(t + i * 0.16, 0.11, i % 2 ? 0.1 : 0.16, i % 2 ? 1900 : 1300, 0.9); break;
-      case 'chomp': for (let i = 0; i < 3; i++) { noise(t + i * 0.15, 0.07, 0.4, 700, 1.2, 'lowpass'); tone(150, t + i * 0.15, 0.06, 'triangle', 0.12, 90); } break;
-      case 'happy': [659, 880, 1175].forEach((f, i) => tone(f, t + i * 0.07, 0.22, 'triangle', 0.1)); break;
-      case 'yip': tone(430, t, 0.09, 'triangle', 0.2, 760); tone(760, t + 0.07, 0.08, 'triangle', 0.16, 480); break;
+      case 'purr': purr(arg > 1 ? 2.2 : 1.6); break;
+      case 'meow': tape(['meow1', 'meow2', 'meow3'][Math.random() * 3 | 0], 0.6, near(1.04, 0.1)); break;
+      case 'mrrp': tape('mrow', 0.6, near(1.1, 0.12)); break;
+      case 'woof': tape(['woof1', 'woof2', 'woof3'][Math.random() * 3 | 0], 0.75, near(0.92, 0.1)); break;
+      case 'arf': tape('woofs', 0.75, near(1, 0.08)); break;
+      case 'yip': tape('yap', 0.6, near(1, 0.1)); break;
+      case 'crunch': for (let i = 0; i < 4; i++) { const d = t + i * 0.19; for (let k = 0; k < 5; k++) noise(d + k * 0.014 + Math.random() * 0.012, 0.03, 0.34 - k * 0.05, 900 + Math.random() * 2600, 1.4); noise(d, 0.07, 0.25, 320, 0.8, 'lowpass'); } break;
       case 'tick': tone(1500, t, 0.045, 'triangle', 0.18); break;
       case 'pop': tone(480 * arg, t, 0.13, 'sine', 0.45, 900 * arg); break;
       case 'press': tone(240, t, 0.09, 'triangle', 0.35, 150); break;
@@ -428,34 +427,31 @@ const Pond = (() => {
 
 // ════════════════ 04 · the scoreboard ════════════════
 const Board = (() => {
-  const P = window.PupStats, odo = $('.odo[data-stat="panic"]'), text = (v) => Math.round(v).toLocaleString('en');
-  function buildOdo(v) {
-    const str = text(v); odo.setAttribute('aria-label', str);
-    odo.innerHTML = [...str].map((ch, i) => ch === ',' ? '<span class="c">,</span>' : `<span class="d"><span style="--dl:${i * 0.08}s">${Array.from({ length: 10 }, (_, n) => `<b>${n}</b>`).join('')}</span></span>`).join('');
+  const P = window.PupStats, text = (v) => Math.round(v).toLocaleString('en'), mk = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
+  const hero = P.board()[0], flaps = $('#sb-flaps'); $('#sb-hero-lab').textContent = hero.label;
+  // the panic counter: split-flap tiles, each one flips when its digit changes
+  function setFlaps(v, quiet) { const str = text(v); flaps.setAttribute('aria-label', str); const cells = [...str];
+    if (flaps.children.length !== cells.length) flaps.innerHTML = cells.map((c) => c === ',' ? '<span class="sb-comma">,</span>' : '<span class="sb-flap"><b>0</b></span>').join('');
+    cells.forEach((c, i) => { const el = flaps.children[i]; if (c === ',') return; const b = el.firstChild; if (b.textContent !== c) { b.textContent = c; if (!quiet) { el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip'); } } }); }
+  const counted = () => P.board().slice(1).filter((s) => P.known(s.id)).sort((a, b) => b.value - a.value), waiting = () => P.board().slice(1).filter((s) => !P.known(s.id));
+  function list() { const rows = counted(), max = Math.max(1, ...rows.map((s) => s.value)), ol = $('#sb-list'); ol.textContent = '';
+    rows.forEach((s, i) => { const li = mk(`<li class="sb-row${i < 3 ? ' top' + (i + 1) : ''}" style="--i:${i};--w:${Math.max(6, Math.sqrt(s.value / max) * 100)}%"><span class="sb-rank">${i + 1}</span><svg class="sb-ic"><use href="#${s.icon || 'i-bolt'}"/></svg><span class="sb-name"><b></b><small></small></span><span class="sb-val" data-k="${s.id}">0</span><i class="sb-bar"></i></li>`); $('b', li).textContent = s.label; $('small', li).textContent = s.note || ''; ol.append(li); });
+    waiting().forEach((s, i) => { const li = mk(`<li class="sb-row wait" style="--i:${rows.length + i}"><span class="sb-rank">–</span><svg class="sb-ic"><use href="#${s.icon || 'i-bolt'}"/></svg><span class="sb-name"><b></b><small>Not counted yet</small></span><span class="sb-val">–</span></li>`); $('b', li).textContent = s.label; ol.append(li); }); }
+  for (const [k, l] of Object.entries(CONFIG.rivals || {})) { if (!l.length) continue; const d = mk('<div class="sb-deck"><h3></h3><ul></ul></div>'); $('h3', d).textContent = k; l.forEach((n, i) => { const li = document.createElement('li'); li.textContent = n; li.style.setProperty('--i', i); $('ul', d).append(li); }); $('#b-riv').append(d); }
+  if ($('#b-riv').children.length) $('#b-riv').prepend(mk('<p class="sb-sub">Her Marvel Rivals heroes</p>')); else $('#b-riv').remove();
+  const extra = () => { const box = $('#b-stream'); box.textContent = ''; P.stream().filter((s) => P.known(s.id)).forEach((s, i) => { const e = mk(`<div class="sb-stub" style="--i:${i}"><b></b><span></span></div>`); $('b', e).textContent = P.text(s); $('span', e).textContent = s.label; box.append(e); }); const hr = P.get('hours'), p = P.get('panic'); $('#note-panic').textContent = hr && p ? `One panic every ${(hr / p).toFixed(1)} hours live` : ''; };
+  const count = (el, to, ms = 1300) => { const t0 = performance.now(); (function f(n) { const k = Math.min(1, Math.max(0, (n - t0) / ms)); el.textContent = text(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && isOpen) requestAnimationFrame(f); else el.textContent = text(to); })(t0); };
+  setFlaps(P.get('panic') || 0, true); list(); extra();
+  let isOpen = false;
+  function open() { isOpen = true; const room = $('#room-stats'); room.classList.remove('sb-go'); list(); extra(); void room.offsetWidth; requestAnimationFrame(() => room.classList.add('sb-go'));
+    const target = P.get('panic') || 0;
+    if (reduce) { setFlaps(target, true); $$('#sb-list .sb-val[data-k]').forEach((el) => { el.textContent = P.text(P.all().find((r) => r.id === el.dataset.k)); }); return; }
+    setFlaps(0, true); const t0 = performance.now(); (function f(n) { const k = Math.min(1, (n - t0) / 1600); setFlaps(Math.round(target * (1 - Math.pow(1 - k, 3)))); if (k < 1 && isOpen) requestAnimationFrame(f); else setFlaps(target); })(t0); SND.play('roll');
+    $$('#sb-list .sb-val[data-k]').forEach((el, i) => later(300 + i * 90, () => count(el, P.get(el.dataset.k))));
   }
-  function roll(v) { const digits = [...text(v)].filter((c) => c !== ','); if ($$('.d > span', odo).length !== digits.length) buildOdo(v); void odo.offsetWidth; $$('.d > span', odo).forEach((col, i) => { col.style.transform = `translateY(-${(+digits[i]) * 1.14}em)`; }); odo.setAttribute('aria-label', text(v)); }
-  function zero() { $$('.d > span', odo).forEach((col) => { col.style.transition = 'none'; col.style.transform = 'translateY(0)'; void col.offsetWidth; col.style.transition = ''; }); }
-  const rest = P.board().slice(1), mk = (h) => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstElementChild; };
-  rest.forEach((s) => { const t = mk(`<div class="tile"><svg><use href="#${s.icon || 'i-bolt'}"/></svg><b data-k="${s.id}"></b><span></span><small></small></div>`); $('span', t).textContent = s.label; $('#tiles').append(t); });
-  const num = (s) => { const b = $(`#tiles b[data-k="${s.id}"]`), ok = P.known(s.id); b.textContent = P.text(s); b.classList.toggle('none', !ok); b.parentNode.querySelector('small').textContent = ok ? s.note || '' : 'Not counted yet'; return b; };
-  for (const [k, l] of Object.entries(CONFIG.rivals || {})) { if (!l.length) continue; const d = mk('<div><h3></h3><ul></ul></div>'); $('h3', d).textContent = k; l.forEach((n) => { const li = document.createElement('li'); li.textContent = n; $('ul', d).append(li); }); $('#b-riv').append(d); }
-  if ($('#b-riv').children.length) $('#b-riv').prepend(mk('<p class="b-lab">Her Marvel Rivals heroes</p>')); else $('#b-riv').remove();
-  const extra = () => { const box = $('#b-stream'); box.textContent = ''; P.stream().filter((s) => P.known(s.id)).forEach((s) => { const e = document.createElement('span'), b = document.createElement('b'); b.textContent = P.text(s); e.append(b, s.label); box.append(e); }); const h = P.get('hours'), p = P.get('panic'); $('#note-panic').textContent = h && p ? `One panic every ${(h / p).toFixed(1)} hours live` : ''; };
-  $('.b-hero .b-lab').textContent = P.board()[0].label; buildOdo(P.get('panic') || 0); rest.forEach(num); extra();
-  const count = (el, to) => { const t0 = performance.now(); (function f(n) { const k = Math.min(1, Math.max(0, (n - t0) / 1400)); el.textContent = text(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); };
-  let isOpen = false; function open() { isOpen = true; zero(); requestAnimationFrame(() => requestAnimationFrame(() => { roll(P.get('panic') || 0); if (!reduce) SND.play('roll'); })); rest.forEach((s) => { const b = num(s); if (P.known(s.id) && !reduce) count(b, s.value); }); }
-  // a number changed somewhere (live counter, statsUrl, console): roll it over on the spot
-  P.on((ids) => { extra(); ids.forEach((id) => { if (id === 'panic') { roll(P.get('panic')); pop(odo); } else { const s = rest.find((x) => x.id === id); if (s) pop(num(s).parentNode); } }); if (isOpen) SND.play('coin'); });
-  const pop = (el) => { el.classList.remove('up'); void el.offsetWidth; el.classList.add('up'); };
-  // practice panic: a big button that only counts on this screen
-  let mine = 0; try { mine = +localStorage.getItem('pupPanic') || 0; } catch (e) {}
-  const mineEl = $('#mypanic'); mineEl.textContent = mine.toLocaleString('en');
-  $('#panic').addEventListener('click', (e) => {
-    mine++; try { localStorage.setItem('pupPanic', mine); } catch (er) {} mineEl.textContent = mine.toLocaleString('en'); mineEl.classList.remove('bump'); void mineEl.offsetWidth; mineEl.classList.add('bump');
-    SND.play('boing', 0.8 + Math.random() * 0.5); const c = at(e.currentTarget); burst(c.x, c.y, { r: 50 + Math.min(40, mine % 10 * 4) }); ticks(c.x, c.y, { n: 8, r: 70, len: 14, dir: -Math.PI / 2, fan: 1.6 });
-    if (mine % 10 === 0) { SND.play('coin'); lines(c.x, c.y, { n: 12, len: 120 }); for (let i = 0; i < 6; i++) later(i * 60, () => kira(c.x + (Math.random() - 0.5) * 200, c.y + (Math.random() - 0.5) * 160, { r: 12 })); }
-  });
-  return { open, step() {}, draw() {}, leave() { isOpen = false; } };
+  // a number changed somewhere (live counter, statsUrl, console): show it on the spot
+  P.on((ids) => { extra(); if (ids.includes('panic')) setFlaps(P.get('panic')); if (ids.some((id) => id !== 'panic')) { list(); $$('#sb-list .sb-val[data-k]').forEach((el) => { el.textContent = P.text(P.all().find((r) => r.id === el.dataset.k)); }); } if (isOpen) SND.play('coin'); });
+  return { open, step() {}, draw() {}, leave() { isOpen = false; $('#room-stats').classList.remove('sb-go'); } };
 })();
 
 // ════════════════ 05 · fan cinema ════════════════
@@ -513,11 +509,13 @@ const Wrapped = (() => {
   const S = [
     () => ({ bg: 'k', html: `${band('PUP WRAPPED ' + Wd.year)}<div class="wz-mid"><img class="wz-pup" src="${POR}" alt=""><h3 class="wz-title">${letters('Pup Wrapped')}</h3><div class="wz-num sm">${odo(Wd.year).replace(/,/g, '')}</div><p class="wz-p">Your year in Pupland. Tap to start.</p></div>${band('A YEAR OF STREAMS', 1)}` }),
     () => ({ bg: 'p', html: `<div class="wz-mid"><p class="wz-k">Pup streamed for</p><div class="wz-num">${odo(Wd.hours)}</div><p class="wz-big">hours</p><p class="wz-p">That is ${days} days straight. Impressive. A little worrying.</p></div>` }),
-    () => ({ bg: 't', html: `<div class="wz-mid"><p class="wz-k">across</p><div class="wz-num">${odo(Wd.streams)}</div><p class="wz-big">streams</p><p class="wz-p">and the longest one ran</p><h3 class="wz-h" data-scr="${Wd.longest}">${Wd.longest}</h3></div>` }),
+    () => ({ bg: 't', html: `<div class="wz-mid"><p class="wz-k">across</p><div class="wz-num">${odo(Wd.streams)}</div><p class="wz-big">streams</p>${has(Wd.longestOn) ? (has(Wd.avg) ? `<p class="wz-p">about ${Wd.avg} hours each</p>` : '') : `<p class="wz-p">and the longest one ran</p><h3 class="wz-h" data-scr="${Wd.longest}">${Wd.longest}</h3>`}</div>` }),
+    has(Wd.cal) && (() => { const jan1 = (new Date(Date.UTC(Wd.year, 0, 1)).getUTCDay() + 6) % 7, cells = Array(jan1).fill('<i class="x"></i>').concat([...Wd.cal].map((c, i) => `<i class="${c === '1' ? 'on' : ''}" style="--c:${Math.floor((i + jan1) / 7)}"></i>`)).join(''); return { bg: 'k', html: `<div class="wz-mid"><p class="wz-k">Pup went live on</p><div class="wz-num sm">${odo(Wd.active ?? [...Wd.cal].filter((c) => c === '1').length)}</div><p class="wz-big">different days</p><div class="wz-cal" aria-hidden="true">${cells}</div><p class="wz-p">${has(Wd.streak) ? `The longest run: ${Wd.streak} days in a row.` : 'Every pink dot is a day live.'}</p></div>` }; }),
+    has(Wd.longestOn) && (() => ({ bg: 'p', html: `<div class="wz-mid"><p class="wz-k">The longest stream</p><div class="wz-h big" data-scr="${Wd.longest}">${Wd.longest}</div><p class="wz-big">${Wd.longestOn}</p>${has(Wd.longestTitle) ? `<p class="wz-quote">“${Wd.longestTitle.replace(/</g, '&lt;')}”</p>` : ''}</div>` })),
     has(Wd.months) && (() => ({ bg: 'k', html: `<div class="wz-mid"><p class="wz-k">The busiest month</p><h3 class="wz-h" data-scr="${MON[mon]}">${MON[mon]}</h3><div class="wz-bars m">${Wd.months.map((v, i) => `<div><i style="--h:${Math.max(4, v / Wd.months[mon] * 100)}%;--i:${i}" class="${i === mon ? 'hi' : ''}"></i><small>${MON[i][0]}</small></div>`).join('')}</div><p class="wz-p">${Math.round(Wd.months[mon])} hours live that month.</p></div>` })),
     () => ({ bg: 'b', html: `<div class="wz-mid"><p class="wz-k">Pup’s number one game</p><h3 class="wz-title dark">${letters(Wd.top[0][0])}</h3><div class="wz-num sm">${odo(Wd.top[0][1])}</div><p class="wz-p">hours of it</p></div>` }),
     () => ({ bg: 'k', html: `<div class="wz-mid"><p class="wz-k">Top five${has(Wd.games) ? ` out of ${Wd.games} games` : ' games'}</p><ol class="wz-list">${Wd.top.map(([n, h], i) => `<li style="--i:${i};--w:${h / Wd.top[0][1] * 100}%"><em>${i + 1}</em><b>${n}</b><span>${h}h</span></li>`).join('')}</ol></div>` }),
-    () => ({ bg: 't', html: `<div class="wz-mid"><p class="wz-k">Pup goes live most on</p><h3 class="wz-title dark">${letters(Wd.day + 's')}</h3><div class="wz-bars">${Wd.week.map((v, i) => { const max = Math.max(...Wd.week); return `<div><i style="--h:${Math.max(4, v / max * 100)}%;--i:${i}" class="${v === max ? 'hi' : ''}"></i><small>${'MTWTFSS'[i]}</small></div>`; }).join('')}</div></div>` }),
+    () => ({ bg: 't', html: `<div class="wz-mid"><p class="wz-k">Pup goes live most on</p><h3 class="wz-title dark">${letters(Wd.day + 's')}</h3>${has(Wd.start) ? `<p class="wz-p">usually going live around <b>${Wd.start}</b></p>` : ''}<div class="wz-bars">${Wd.week.map((v, i) => { const max = Math.max(...Wd.week); return `<div><i style="--h:${Math.max(4, v / max * 100)}%;--i:${i}" class="${v === max ? 'hi' : ''}"></i><small>${'MTWTFSS'[i]}</small></div>`; }).join('')}</div></div>` }),
     LK.length > 1 && (() => ({ bg: 'k', html: `<div class="wz-mid"><p class="wz-k">Pup wore</p><div class="wz-num sm">${odo(LK.length)}</div><p class="wz-big">different looks</p><div class="wz-fan">${LK.map((l, i) => `<img src="${l.src}" alt="${l.name}" style="--i:${i};--n:${LK.length}">`).join('')}</div></div>` })),
     () => ({ bg: 'p', html: `<div class="wz-mid"><p class="wz-k">Moments you cannot unsee</p><div class="wz-mom">${Wd.moments.map((m, i) => `<div style="--r:${(i - 1) * 4}deg;--i:${i}"><small>0${i + 1}</small><b>${m}</b></div>`).join('')}</div></div>` }),
     () => ({ bg: 'k', html: `${band('PANIC PANIC PANIC')}<div class="wz-mid"><p class="wz-k">The panic counter</p><div class="wz-num">${odo(Wd.panic)}</div><p class="wz-p">One every ${(Wd.hours / Wd.panic).toFixed(1)} hours. Calm, cool, collected.</p></div>${band('STAY CALM', 1)}` }),
@@ -527,12 +525,41 @@ const Wrapped = (() => {
   const flood = document.createElement('div'); flood.className = 'wz-flood'; wr.appendChild(flood); let pt = null, busy = false;
   wr.addEventListener('pointerdown', (e) => { pt = [e.clientX, e.clientY]; }, true);
   function bars() { $('#wbars').innerHTML = S.map((_, i) => `<i><b style="width:${i < wi ? 100 : 0}%"></b></i>`).join(''); }
-  function render(n, s) { wi = n; wt = 0; st.className = 'sl wz wzc-' + s.bg; st.innerHTML = s.html; hold = !!s.hold; bars(); requestAnimationFrame(() => requestAnimationFrame(() => st.classList.add('go'))); st.querySelectorAll('[data-scr]').forEach(scramble); if (s.enter) s.enter(st); }
+  // ── motion: every slide is choreographed with anime.js stagger, and a few shapes drift behind it ──
+  const DECO = ['<svg viewBox="0 0 40 40"><path d="M20 2l4.6 12.4L37 20l-12.4 4.6L20 37l-4.6-12.4L3 20l12.4-5.6z"/></svg>', '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke-width="5"/></svg>', '<svg viewBox="0 0 60 20"><path d="M3 10q7-9 13 0t13 0 13 0 13 0" fill="none" stroke-width="5" stroke-linecap="round"/></svg>', '<svg viewBox="0 0 40 40"><path d="M20 34S5 25 5 14.5A7.5 7.5 0 0120 11a7.5 7.5 0 0115 3.5C35 25 20 34 20 34z"/></svg>', '<svg viewBox="0 0 40 40"><circle cx="8" cy="8" r="4"/><circle cx="24" cy="10" r="3"/><circle cx="14" cy="26" r="5"/><circle cx="32" cy="30" r="3"/></svg>'];
+  let loops = [];
+  function decorate(el) { const d = document.createElement('div'); d.className = 'wz-deco'; d.setAttribute('aria-hidden', 'true'); const spots = innerWidth < 640 ? [[8, 9], [30, 7], [70, 8], [90, 11], [10, 92], [36, 94], [64, 93], [90, 90]] : [[6, 14], [92, 12], [8, 84], [93, 74], [5, 48], [95, 44], [22, 92], [78, 92]]; spots.sort(() => Math.random() - 0.5).slice(0, 6).forEach(([x, y], i) => { const k = document.createElement('i'); k.innerHTML = DECO[(i + Math.floor(Math.random() * 5)) % DECO.length]; k.style.cssText = `left:${x}%;top:${y}%;--s:${0.7 + Math.random() * 0.9}`; d.append(k); }); el.prepend(d); return [...d.children]; }
+  function choreo(el) {
+    loops.forEach((a) => a.pause()); loops = [];
+    if (reduce) { el.classList.add('go'); return; }
+    el.classList.add('wz-anim'); const q = (x) => [...el.querySelectorAll(x)], has = (x) => x.length;
+    const deco = decorate(el), tl = createTimeline({ defaults: { ease: 'out(4)' } });
+    const parts = { k: q('.wz-k'), t: q('.wz-title i'), num: q('.wz-num'), big: q('.wz-big,.wz-h'), p: q('.wz-p,.wz-quote,.w-acts'), bars: q('.wz-bars i'), li: q('.wz-list li'), fan: q('.wz-fan img'), mom: q('.wz-mom div'), card: q('.wz-card'), cal: q('.wz-cal i:not(.x)'), pup: q('.wz-pup'), mq: q('.wz-mq') };
+    Object.values(parts).forEach((x) => has(x) && utils.set(x, { opacity: 0 }));
+    tl.add(deco, { opacity: [0, 0.9], scale: [0, 1], rotate: [-90, 0], delay: stagger(70), duration: 900, ease: 'outElastic(1, .6)' }, 0);
+    if (has(parts.mq)) { parts.mq.forEach((m, i) => utils.set(m, { translateX: i ? '30%' : '-30%' })); tl.add(parts.mq, { opacity: 1, translateX: '0%', duration: 900 }, 0); }
+    if (has(parts.pup)) tl.add(parts.pup, { opacity: [0, 1], scale: [0.3, 1], rotate: [-25, 0], duration: 1000, ease: 'outElastic(1, .55)' }, 80);
+    if (has(parts.k)) tl.add(parts.k, { opacity: [0, 1], translateY: [22, 0], letterSpacing: ['.4em', '.16em'], duration: 700 }, 60);
+    if (has(parts.t)) tl.add(parts.t, { opacity: [0, 1], translateY: ['110%', '0%'], rotate: [10, 0], delay: stagger(36), duration: 950, ease: 'out(5)' }, 160);
+    if (has(parts.num)) tl.add(parts.num, { opacity: [0, 1], scale: [0.55, 1], duration: 1000, ease: 'outElastic(1, .7)' }, 120);
+    if (has(parts.big)) tl.add(parts.big, { opacity: [0, 1], translateY: [34, 0], skewY: [6, 0], delay: stagger(90), duration: 800 }, 380);
+    if (has(parts.bars)) tl.add(parts.bars, { opacity: [0, 1], scaleY: [0, 1], delay: stagger(55, { from: 'center' }), duration: 1000, ease: 'outElastic(1, .65)' }, 420);
+    if (has(parts.li)) tl.add(parts.li, { opacity: [0, 1], translateX: [90, 0], delay: stagger(95), duration: 800 }, 280);
+    if (has(parts.fan)) { const n = parts.fan.length; utils.set(parts.fan, { translateY: 80, scale: 0.4, rotate: 0 }); tl.add(parts.fan, { opacity: 1, translateY: 0, scale: 0.74, rotate: (t, i) => (i - (n - 1) / 2) * 7, delay: stagger(65, { from: 'center' }), duration: 1100, ease: 'outElastic(1, .7)' }, 360); }
+    if (has(parts.mom)) { parts.mom.forEach((m, i) => utils.set(m, { translateY: -70, rotate: (i - 1) * 14 })); tl.add(parts.mom, { opacity: 1, translateY: 0, rotate: (t, i) => (i - 1) * 2, delay: stagger(150), duration: 1000, ease: 'outElastic(1, .6)' }, 300); }
+    if (has(parts.card)) tl.add(parts.card, { opacity: [0, 1], translateY: [50, 0], scale: [0.85, 1], rotate: [-4, 0], duration: 1000, ease: 'outElastic(1, .7)' }, 100);
+    if (has(parts.cal)) { const cols = Math.ceil(el.querySelectorAll('.wz-cal i').length / 7); tl.add(parts.cal, { opacity: [0, 1], scale: [0, 1], delay: stagger(5, { grid: [7, cols], from: 'center' }), duration: 600, ease: 'outBack(2)' }, 420); }
+    if (has(parts.p)) tl.add(parts.p, { opacity: [0, 0.9], translateY: [14, 0], delay: stagger(80), duration: 700 }, 900);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('go'))); // the odometer digits and ticket bars still roll by CSS
+    deco.forEach((d, i) => loops.push(animate(d, { translateY: [-10 - i * 2, 10 + i * 2], rotate: [-12, 12], duration: 2600 + i * 450, delay: 900, alternate: true, loop: true, ease: 'inOut(2)' })));
+  }
+  function leaveSlide(done) { if (reduce) return done(); const kids = [...st.querySelectorAll('.wz-mid > *, .wz-deco i, .wz-mq')]; if (kids.length) animate(kids, { opacity: 0, translateY: -26, delay: stagger(16), duration: 240, ease: 'in(3)' }); setTimeout(done, kids.length ? 150 : 0); }
+  function render(n, s) { wi = n; wt = 0; st.className = 'sl wz wzc-' + s.bg; st.innerHTML = s.html; hold = !!s.hold; bars(); choreo(st); st.querySelectorAll('[data-scr]').forEach(scramble); if (s.enter) s.enter(st); }
   function show(i) {
     const n = Math.max(0, Math.min(S.length - 1, i)); if (busy) return; const s = S[n](), first = !st.innerHTML || !on;
     if (first || n === wi || matchMedia('(prefers-reduced-motion: reduce)').matches) { render(n, s); return; }
-    SND.play('flip'); busy = true; const [x, y] = pt || [innerWidth / 2, innerHeight / 2]; pt = null; flood.style.background = BG[s.bg]; flood.style.display = 'block';
-    flood.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)` }], { duration: 520, easing: 'cubic-bezier(.7,0,.3,1)' }).onfinish = () => { render(n, s); flood.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).onfinish = () => { flood.style.display = 'none'; busy = false; }; };
+    SND.play('flip'); busy = true; const [x, y] = pt || [innerWidth / 2, innerHeight / 2]; pt = null; flood.style.background = BG[s.bg];
+    leaveSlide(() => { flood.style.display = 'block'; flood.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)` }], { duration: 520, easing: 'cubic-bezier(.7,0,.3,1)' }).onfinish = () => { render(n, s); flood.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).onfinish = () => { flood.style.display = 'none'; busy = false; }; }; });
   }
   const open = () => { on = true; wr.classList.add('on'); SND.play('coin'); show(0); setTimeout(() => $('#wx').focus(), 50); };
   const close = () => { on = false; wr.classList.remove('on'); $('#wopen').focus(); };
