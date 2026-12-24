@@ -18,7 +18,11 @@ window.CONFIG = {
     avg: null, // average stream length in hours
     cal: null, // one character per day of the year, '1' if Pup was live
     // Wrapped never shows viewers, followers or subs: only time live, games, days and moments.
-    moments: ['The 3AM panic', 'Impossible comeback', 'The chair slip'],
+    moments: [ // the top three clips of the year, best first. Paste the Twitch links; the titles come from the clip list below
+      'https://www.twitch.tv/profoundpup/clip/CaringGoodCheeseDxAbomb-FQ1pHUSKUIGLni2Q',
+      'https://www.twitch.tv/profoundpup/clip/SnappyCovertStrawberryPeteZarollTie-fFHVnHgNMtr3QmIH',
+      'https://www.twitch.tv/profoundpup/clip/PrettySincereJamFreakinStinkin-ZYuTQFcg4Vc10Gv5',
+    ],
     top: [
       ['ARC Raiders', 614],
       ['Marvel Rivals', 438],
