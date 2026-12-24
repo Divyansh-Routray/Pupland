@@ -20,7 +20,7 @@ function paintShelf(fresh = -1) {
 slots.forEach((s) => s.addEventListener('click', () => { const i = +s.dataset.i; if (owned(i)) show(i, s); else { snd('tick'); s.classList.remove('nope'); void s.offsetWidth; s.classList.add('nope'); } }));
 
 // ── the machine itself, drawn once: glass, gold, a ring of bulbs and a striped podium ──
-{ let ring = ''; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832; ring += `<circle class="b${i % 2}" cx="${(200 + Math.cos(a) * 183).toFixed(1)}" cy="${(212 + Math.sin(a) * 183).toFixed(1)}" r="5.2"/>`; }
+{ let ring = ''; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832; if (Math.sin(a) < -0.8) continue; ring += `<circle class="b${i % 2}" cx="${(200 + Math.cos(a) * 183).toFixed(1)}" cy="${(212 + Math.sin(a) * 183).toFixed(1)}" r="5.2"/>`; }
   let skirt = ''; for (let i = 0; i < 14; i++) { const a0 = Math.PI * i / 14, a1 = Math.PI * (i + 1) / 14, x = (a) => (200 - Math.cos(a) * 192).toFixed(1), y = (a) => (672 + Math.sin(a) * 26).toFixed(1); skirt += `<path d="M${x(a0)} ${y(a0)}L${x(a1)} ${y(a1)}V${+y(a1) + 40}L${x(a0)} ${+y(a0) + 40}Z" fill="${i % 2 ? '#f3edef' : '#d92b77'}"/><circle class="b${i % 2}" cx="${x((a0 + a1) / 2)}" cy="${+y((a0 + a1) / 2) + 1}" r="4.6"/>`; }
   const lit = (n) => (ring + skirt).match(new RegExp(`<circle class="b${n}"[^>]*>`, 'g')).join('');
   $('#gk-back').innerHTML = `<svg viewBox="0 0 400 760"><defs><radialGradient id="gkb" cx=".5" cy=".42"><stop stop-color="#5b2a63"/><stop offset="1" stop-color="#241029"/></radialGradient></defs><ellipse cx="200" cy="722" rx="196" ry="30" fill="#0d0a11" opacity=".45"/><circle cx="200" cy="212" r="172" fill="url(#gkb)"/><g fill="#ffd08a" opacity=".16"><path d="M200 60l-60 320h120zM90 110l10 260h60zM310 110l-10 260h-60z"/></g></svg>`;
