@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pup Wrapped maker</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#0d0a11;color:#f3edef}
+  main{max-width:860px;margin:0 auto;padding:32px 20px 60px}
+  h1{margin:0 0 4px;font-size:28px;color:#ff5c9f}
+  h2{margin:28px 0 8px;font-size:18px;color:#81d8d0}
+  p,li{color:#d8cfdb}
+  ol{padding-left:20px}
+  .drop{display:block;border:2px dashed #3a2f45;border-radius:10px;padding:18px;text-align:center;cursor:pointer;background:#17121c}
+  .drop.ok{border-color:#81d8d0;border-style:solid}
+  .drop input{display:none}
+  label.row{display:flex;gap:10px;align-items:center;margin:10px 0}
+  input[type=number]{width:80px;background:#17121c;color:inherit;border:1px solid #3a2f45;border-radius:6px;padding:6px}
+  textarea{width:100%;box-sizing:border-box;min-height:120px;background:#17121c;color:inherit;border:1px solid #3a2f45;border-radius:8px;padding:10px;font:13px/1.45 ui-monospace,monospace}
+  #out{min-height:320px}
+  button{background:#ff5c9f;color:#0d0a11;border:0;border-radius:8px;padding:10px 18px;font-weight:700;cursor:pointer}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:10px}
+  .grid div{background:#17121c;border-radius:8px;padding:10px 12px}
+  .grid b{display:block;font-size:20px;color:#f3edef}.grid small{color:#81d8d0;text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+  .warn{color:#ffb3cf}
+</style>
+</head>
+<body>
+<main>
+  <h1>Pup Wrapped maker</h1>
+  <p>Turns two TwitchTracker pages, saved from your own browser, into the numbers for Pup Wrapped. Nothing is uploaded: it all runs on this page. Viewer and follower numbers are ignored.</p>
+  <ol>
+    <li>Open <b>twitchtracker.com/profoundpup/streams</b>, press <b>Ctrl+S</b> (Cmd+S on Mac), choose <b>Webpage, HTML only</b>, and drop the file in box 1.</li>
+    <li>Open <b>twitchtracker.com/profoundpup/games</b> with the year selected, save it the same way, and drop it in box 2. Check the game list it finds and fix it if needed.</li>
+    <li>Copy the result into <code>wrapped</code> in <code>src/data.js</code>, keeping <code>panic</code> and <code>moments</code> as they are, then run <code>npm run build</code>.</li>
+  </ol>
+  <label class="row">Year <input type="number" id="year"></label>
+  <label class="row">Pup's time zone, in hours from UTC <input type="number" id="tz" value="7" step="0.5"></label>
+  <label class="drop" id="d1"><input type="file" accept=".html,.htm" id="f1"><span>1. Drop the saved <b>streams</b> page here, or click</span></label>
+  <p></p>
+  <label class="drop" id="d2"><input type="file" accept=".html,.htm" id="f2"><span>2. Drop the saved <b>games</b> page here, or click</span></label>
+  <h2>Top games (name, hours: one per line)</h2>
+  <textarea id="games" placeholder="Just Chatting, 410"></textarea>
+  <h2>What it found</h2>
+  <div class="grid" id="sum"><div><small>Waiting for the streams page</small></div></div>
+  <h2>Paste this into wrapped in src/data.js</h2>
+  <textarea id="out" readonly></textarea>
+  <p><button id="copy" type="button">Copy</button> <span id="msg"></span></p>
+</main>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s), DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+$('#year').value = new Date().getFullYear();
+let streams = [], gamesFromPage = [];
+const read = (file) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(new DOMParser().parseFromString(r.result, 'text/html')); r.readAsText(file); });
+function hookDrop(box, input, fn) {
+  input.addEventListener('change', () => input.files[0] && fn(input.files[0]));
+  box.addEventListener('dragover', (e) => e.preventDefault());
+  box.addEventListener('drop', (e) => { e.preventDefault(); e.dataTransfer.files[0] && fn(e.dataTransfer.files[0]); });
+}
+// streams page: each row starts with the start time (UTC) and the length in minutes; the title is in the status cell
+hookDrop($('#d1'), $('#f1'), async (file) => {
+  const doc = await read(file); streams = [];
+  doc.querySelectorAll('#streams tbody tr, table tbody tr').forEach((tr) => {
+    const td = tr.querySelectorAll('td'); if (td.length < 2) return;
+    const when = (td[0].dataset.order || td[0].textContent).trim().match(/(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/), mins = parseFloat(td[1].dataset.order ?? td[1].textContent);
+    if (!when || !(mins > 0)) return;
+    streams.push({ utc: Date.UTC(+when[1], +when[2] - 1, +when[3], +when[4], +when[5]), mins, title: (tr.querySelector('.status')?.textContent || '').trim() });
+  });
+  $('#d1').classList.toggle('ok', streams.length > 0); $('#d1 span').textContent = streams.length ? `Streams page: ${streams.length} streams in the file` : 'No streams found in that file. Save the streams page as "Webpage, HTML only".';
+  make();
+});
+// games page: find the column that holds time streamed and read each game's name next to it
+hookDrop($('#d2'), $('#f2'), async (file) => {
+  const doc = await read(file); gamesFromPage = [];
+  doc.querySelectorAll('table').forEach((tb) => {
+    const heads = [...tb.querySelectorAll('thead th')].map((th) => th.textContent.trim().toLowerCase());
+    let col = heads.findIndex((h) => /(time|hours|streamed|duration)/.test(h) && !/(view|follow|watch|per)/.test(h)); if (col < 0) return;
+    tb.querySelectorAll('tbody tr').forEach((tr) => {
+      const td = tr.querySelectorAll('td'), link = tr.querySelector('a[href*="/games/"]'), name = (link?.textContent || link?.title || tr.querySelector('img[title], img[alt]')?.getAttribute('title') || '').trim();
+      const cell = td[col]; if (!name || !cell) return; let v = parseFloat(cell.dataset.order ?? cell.textContent.replace(/,/g, ''));
+      if (!(v > 0)) return; if (cell.dataset.order && v > 500 && !/\./.test(cell.dataset.order)) v /= 60; // minutes
+      gamesFromPage.push([name, Math.round(v)]);
+    });
+  });
+  gamesFromPage.sort((a, b) => b[1] - a[1]);
+  if (gamesFromPage.length) $('#games').value = gamesFromPage.map(([n, h]) => `${n}, ${h}`).join('\n');
+  $('#d2').classList.toggle('ok', gamesFromPage.length > 0); $('#d2 span').textContent = gamesFromPage.length ? `Games page: ${gamesFromPage.length} games found. Check the list below.` : 'Could not read games from that file. Type the top games in the box below instead.';
+  make();
+});
+['#year', '#tz', '#games'].forEach((s) => $(s).addEventListener('input', make));
+const hm = (m) => `${Math.floor(m / 60)}h${m % 60 ? ' ' + Math.round(m % 60) + 'm' : ''}`;
+function make() {
+  const year = +$('#year').value, tz = +$('#tz').value * 36e5;
+  // each stream in Pup's own time
+  const S = streams.map((s) => { const d = new Date(s.utc + tz); return { ...s, d, y: d.getUTCFullYear(), m: d.getUTCMonth(), wd: (d.getUTCDay() + 6) % 7, h: d.getUTCHours(), key: d.toISOString().slice(0, 10) }; }).filter((s) => s.y === year).sort((a, b) => a.utc - b.utc);
+  const games = $('#games').value.split('\n').map((l) => l.match(/^(.*?)[,\t]\s*([\d.]+)\s*$/)).filter(Boolean).map((m) => [m[1].trim(), Math.round(+m[2])]).sort((a, b) => b[1] - a[1]);
+  if (!S.length) { $('#sum').innerHTML = `<div><small>${streams.length ? 'No streams in ' + year : 'Waiting for the streams page'}</small></div>`; $('#out').value = ''; return; }
+  const mins = S.reduce((a, s) => a + s.mins, 0), days = [...new Set(S.map((s) => s.key))].sort(), week = [0, 0, 0, 0, 0, 0, 0], months = Array(12).fill(0), hours = Array(24).fill(0);
+  S.forEach((s) => { week[s.wd]++; months[s.m] += s.mins / 60; hours[s.h]++; });
+  const long = S.reduce((a, s) => (s.mins > a.mins ? s : a)), start = hours.indexOf(Math.max(...hours));
+  let streak = 1, run = 1; for (let i = 1; i < days.length; i++) { run = (Date.parse(days[i]) - Date.parse(days[i - 1]) === 864e5) ? run + 1 : 1; streak = Math.max(streak, run); }
+  const cal = (() => { const n = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 366 : 365, set = new Set(days); let out = ''; for (let i = 0; i < n; i++) out += set.has(new Date(Date.UTC(year, 0, 1 + i)).toISOString().slice(0, 10)) ? '1' : '0'; return out; })();
+  const W = {
+    year, hours: Math.round(mins / 60), streams: S.length, active: days.length,
+    longest: hm(long.mins), longestOn: `${DAYS[long.wd].slice(0, 3)} ${long.d.getUTCDate()} ${MON[long.m]}`, longestTitle: long.title.slice(0, 80),
+    day: DAYS[week.indexOf(Math.max(...week))], week, months: months.map((v) => Math.round(v)),
+    start: `${start % 12 || 12} ${start < 12 ? 'AM' : 'PM'}`, streak, avg: Math.round(mins / S.length / 6) / 10,
+    first: `${S[0].d.getUTCDate()} ${MON[S[0].m]}`, cal,
+    games: games.length || null, top: games.slice(0, 5),
+  };
+  const show = [['Hours live', W.hours], ['Streams', W.streams], ['Days live', W.active], ['Longest', `${W.longest} (${W.longestOn})`], ['Favourite day', W.day], ['Usually live at', W.start], ['Longest streak', W.streak + ' days'], ['Average stream', W.avg + ' hours'], ['Busiest month', MON[months.indexOf(Math.max(...months))]], ['Games', games.length || 'add them above']];
+  $('#sum').innerHTML = show.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('') + (games.length ? '' : '<div class="warn"><small>Top games</small><b>Missing</b></div>');
+  const q = (v) => JSON.stringify(v);
+  $('#out').value = Object.entries(W).map(([k, v]) => `    ${k}: ${k === 'top' ? '[\n' + v.map((g) => `      ${q(g)},`).join('\n') + '\n    ]' : q(v)},`).join('\n').replace(/"([^"]*)"/g, (m, s) => `'${s.replace(/'/g, "\\'")}'`);
+}
+$('#copy').addEventListener('click', () => { navigator.clipboard.writeText($('#out').value).then(() => { $('#msg').textContent = 'Copied'; setTimeout(() => ($('#msg').textContent = ''), 1500); }); });
+</script>
+</body>
+</html>

@@ -10,11 +10,61 @@
 <link rel="preload" href="assets/fonts/barlow-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/barlow-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/grenze-gotisch-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/pup-logo.webp" as="image">
+<style id="ld-css">
+/* the loading screen: Pup's logo comes up as coarse dots while the fair builds, the dots split into finer ones, sharpen into the real logo, and then the dark opens in dots to show the page */
+#ld{position:fixed;inset:0;z-index:99999;background:#0d0a11;overflow:hidden}#ld.open{background:none}#ld.gone{display:none}
+#ld canvas{position:absolute;inset:0;width:100%;height:100%}
+#ld img{position:absolute;left:50%;top:46%;width:min(46vmin,340px);transform:translate(-50%,-50%);opacity:0;transition:opacity .34s ease-out,transform .42s cubic-bezier(.4,0,.6,1)}#ld.sharp img{opacity:1}#ld.open img{opacity:0;transform:translate(-50%,-50%) scale(1.07)}
+@media (prefers-reduced-motion:reduce){#ld{transition:opacity .3s}#ld.open{opacity:0;background:#0d0a11}}
+</style>
 <link rel="stylesheet" href="build/style.css">
 <script src="build/app.js" defer></script>
 <script src="build/fair.js" defer></script>
 </head>
 <body>
+<div id="ld" role="status" aria-label="Loading Pupland"><canvas></canvas><img src="assets/pup-logo.webp" alt=""></div>
+<script>
+(function(){
+var DATA='.203S5.5S4.69S7.2S7.67S2APHLAS5ILMFS2.66S2QNCDQAS2APRNDHS2.65S2IHCNDNQFIBR2HGQAS2.64S2MGNQMQRJ2BLA2PJAS2.64S2LDRISABQ2AS4AS2.65S2MGHAS2IPAS8.65S2AQRIS11.66S4LQLS14.61S5FMEBML5MIAFS7.56S4AMHQHQEJN4D2GRQHLIAS5.52S3FIH2GTCT2BEDC8TNGH2MAS4.48S4IQRTC2DJORTQBC3TN2TC5TGHPIS4.45S3APRTC3RORGODCNCNBO4BDTC5NHPAS3.42S3FLHNC4HODC2RGC3DRNT2DRJ2GC6NQLFS2.40S3AQGC5RONC15TROBNC6GQAS3.37S3IQNC5GODC18THORC6NQIS3.35S3IJNC5NOGC14RTC5DOQDC5TQMS3.34S2MHGBGTCDQJBC15QJNC3GQO2ENC5THLS3.32S2AQTCTHQHE3JGNDC13QJTNJBGNQOBTC6HLS3.30S2AQNC4GE4RJODC14QJ2DC2HBNJHC7HMS3.28S3PDC5NE6HC9R2C4TJQC2HQTCNORC7HIS2.28S2IHC6TOE4JTC9RJC5GEGQBTC3DODC6TQAS2.26S2AQNDNTC3DO2E3GC10DOTC5QEQTC5RJTC6TQFS2.24S2FHDRBQBGS2LGTGQJTC10TETC6BQTDC4TJBC7GLS3.19S5AQDCTQRTAS4C2QRC12ODC5TNORQDCTGB2ODC7HIS2.17S6AQNC3TRLQMS3CTONC12JGC5RGQ2DRQBRNCRBC7TQAS2.15S3A2IPHTC7P2FLMSDJC13JGC5DLDQHJBTC3TOGC7GLS2.15S2AJHRNC9SAIHMCHQC13OHC5GDCGOQRC5RJC8QAS2.15S2IHQBTC7NLAS2CTORC12TEBC5NBRGB2TC5TODC7GLS2.15S4MHC8BENC3GENC12DEOC6TGRQBC2TGBN2JBC8QFS2.14S3FHNC7GEJC4QOC13RBENC8NEGTBE2QBHETC7RIS2.11S5AHGC7NO2QC3TOJC13BLJDC6T3OEJE2OGTCJRC7NPS2.10S4ALHNC7TJHJGC3GEJC12TOIPHC4THJO2E5RC3RBC8QFS2.9S2LH2DC9B2NENC3QOJC12NOAMOTC3DJE5JHGC4NOTC7RIS2.9S2PHTC5NDCTBJTGJC3TOPJC12DOF2JGC4TBOJ2OGC7ODC7DLS2.9S3MPH2RHBEQDJQTCHQC3GJIOC12RBF2LBC5NTCTBRC7QHC7TQS2.10S5A4OBORTC2BRCNQOEOETCTC9HPF2AOGNRQHNC3RQC7DOC8QAS2.11S6IOBNC4ODGEO2MIODTBC9QLF3LO2JQJEQTCDJC7TODC7GMS2.13S3MHDC5NETBGBPF2QRTOTC8QLF2SAJRC2TDJQCTOTC7HBC7NPS2.12S3FBTC6DOC2DOAF2MJTODC8QLF4MODC3TNC2ONC7TJHC7BS2.11S3FHDC7GJCTJPF4JRBHC8HPF5LONC6BGC8NJBDT2C3QFS.10S2FIQGC8HQCRJAF4IO3NC3D2C2GJF6PODC5QRC8TNHOE2NC2HAS2.9S2MJGRTC7QRGOIF6MB2ONC2HEGCTOIF6LOGC4RHC8HOBO2GC3RIS2.9S2FMBOTC7BQOMF10POGCGEOBRJPF7MOBNC2GBC8DEHDTC4GMS2.9S4LRC8JELF2AIF8MJ2QEILQJPF6A3HOBRHBC9Q2C6DLS2.8S4MQC9JLF3BELF8ALHPF10IEOASALBOBC9TORTC4THS2.8S2IH2TC9JMF2ME2OLAF19AQE2QIF3LQC10NJ2QDC3QS2.8S2QGC2TRC7JMFPE5BF18AJE5PF2LHC7D2C2THEDC3QAS2.7S2AH2RQOTC6BLME7MF17QE7PFQRC7QEBRHORC4RIS2.8S3A2FPNC6HPBEBLMLOELF17JEBMIMBE2AJGC7QHRQHNC5DLS2.9S5LNC6RQEBI4MEIF17QOI5JELOTC7QRKC8THS2.11S3PNC6DOBPI4MPF18AQI5HEPJC8QHKC9QFS.12S2PNC6TOLMA5F5MLAMBPF2A2F6A2I3PIBRC8H2KC9HAS2.11S2LNC7HQAF10IE3QOJHOMF12MOTC8HQKC7TCGMS2.11S2LNC7NOMF10SLOIAIPEHF12IJGC5RC3RQKC7QN2PS2.11S2LNC2GTC4GOLAF9AEIA2IEMF11IJHC5DJC3RQKC7JDTQS2.11S2PNC2RQC5GOJHPMF7BPA2LEAF7LP2BORC6BRC3RQKC6TEDCQFS2.10S2HTC2TOGC2GDT2RE2MF7LOA2QJF8QEJRT2NGTC2RJTC3RBKC6NERCHAS2.10S2QTC3GOGCDJOJOBMF8AOLIOPF8APO2JO2HC2RONC4GJKC6GEBCGMS2.10SFQC5GOQDTDJ2AF10LEOJAF10AHODTCNBJNC5DOKC6HEOTDLS2.9S2AQC6NRO2JEOMF11MLAF11PEBR2BOHTC5G2ENC6JE2NTPS2.9S2IRQDC4TCDE2PAF26IPQ3ONCDC5BRJGC5NE3DCQS2.9S2PQERC4BDCJO2QIF29PQCHBC4TEJHQC5RE3DCHS2.9S2ILMQC4BORDOHBOQIF24AMQODQEQC4GO2QONC3TJE3DTQS2.9S5QTC3JBJ2OEHDQOJPMAF17AMPJE2JOBQ2C4BHGO2BC3GE4N2PS2.10S4MRC3BRKGRQRK3RBOEBPLMA3F6MLPBOJHBEOBGKQHC3NONKDBONC2JE3OCRMS2.12S2FQTC2QRK11DRQBO3EHM3LJE3QDK8BRC3BHK2C2TC2DE4RTQFS2.13S2IQC2RBK14NRQBOE8OEOHNK6ODC2ROK2C5TJE3QCRMS2.14S3LHCDEORK10NHO2E11JQBO2GK4GJC2GOGK2C5QE3QKGPS3.15S3LHTJM2QRK7DJOQ2E4OE4BE2OH2BERK3JRTROGK3TDNCRE2BGKRPFS2.17S3IQ2LSFIPQRNK2DOJP2JQPQAIPMI2FOHEQH2BOGKBOROEGK3HOE2JORDK2HLFS2.19S3FIAS4AMHQ2OBH3EMOMF7PBJBH2PQOHE5OD2JO4EGK2RQIS3.21S13AJL2HBJPJOJPIAILQOEOJH2LPE2O2RHE2O2E2QREOHGQMS4.24S3.4S5PBPHJBOIAMOEOEQLIHEOQHBOE2OHK2BEMPEGCTJEBMFS3.35S3LEO2E2QIHOBL2J2LAIE2O2EOBO2R2JE2LQE2JE3IS4.36S2IJ2EOE2JOQMIA3MJOPOEOEJQBO2EO2E5O2E2OMS2.37S3Q2O2QE4OE4OJ2OE3QJEQ2EJ2O2QE3OBEO3IS2.37S2IJO2QBEOJ3B3J4OE3BPJOQOE2JDHOE3NDQELFS2.36S3BJOPHJOB14EJPHOJH2QODO3EORC2GLS2.37S2LBJ2MPJOB14OJHLHEQH2O4HJO2NC2QAS2.35S2ABHBOH2OJB14OJHLHEQH2BEJONREOBC2DPS2.35S2MQPHJH2JQ15B2H2B2H4J2HD2B3DN2HS2.35S49.36S48.180',PAL='dfd3d6,373d43,ace9f3,7ea6ae,120e11,fbeeeb,6d9097,535f64,bfb6b9,2a2c30,7ed1eb,8a8487,a69ea0,8ebcc3,1c1c20,716b6e,474f54,5b777e,f9f0f5,a1d4db'.split(','),ld=document.getElementById('ld'),cv=ld.querySelector('canvas'),img=ld.querySelector('img'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,t0=Date.now(),real=0,over=false;
+// the drawing. It runs on its own thread where the browser allows it, so it never stutters while the fair is being built on this one
+function engine(say){
+  var c,g,W,H,D,S,X,Y,COLS=84,ROWS,fine=[],big=[],pal,goal=0,p=0,last=0,mode='dots',t1=0,cells,from=0,raf=typeof requestAnimationFrame=='function'?requestAnimationFrame:function(f){setTimeout(function(){f(performance.now())},16)};
+  function rnd(n){n=Math.sin(n*127.1)*43758.5453;return n-Math.floor(n)}function ease(x){x=x<0?0:x>1?1:x;return x*x*(3-2*x)}
+  function read(s){var f=[],m,re=/([A-Za-z.])(\d*)/g;while(m=re.exec(s))for(var n=+m[2]||1;n--;)f.push(m[1]=='.'?-1:m[1]<='Z'?m[1].charCodeAt(0)-65:m[1].charCodeAt(0)-71);return f}
+  function place(){S=Math.min(Math.min(W,H)*.46,340*D)/COLS;X=W/2-S*COLS/2;Y=H*.46-S*ROWS/2}
+  function base(){g.globalCompositeOperation='source-over';g.fillStyle='#0d0a11';g.fillRect(0,0,W,H);var q=26*D;g.fillStyle='#2b2236';g.beginPath();for(var y=q/2;y<H;y+=q)for(var x=q/2;x<W;x+=q){if(x>X-q&&x<X+S*COLS+q&&y>Y-q&&y<Y+S*ROWS+q*4)continue;g.moveTo(x+1.4*D,y);g.arc(x,y,1.4*D,0,6.3)}g.fill()}
+  function start(o){c=o.canvas;g=c.getContext('2d');W=c.width=o.w;H=c.height=o.h;D=o.d;pal=o.pal;var f=read(o.data);ROWS=f.length/COLS;
+    for(var i=0;i<f.length;i++)if(f[i]>=0){var x=i%COLS,y=i/COLS|0;fine.push([x+.5,y+.5,f[i],(x+y)/(COLS+ROWS)*.6+rnd(i)*.25])}
+    for(y=0;y<ROWS;y+=3)for(x=0;x<COLS;x+=3){var n={},best=-1,k=0;for(var j=0;j<9;j++){var v=f[(y+(j/3|0))*COLS+x+j%3];if(v>=0){k++;n[v]=(n[v]||0)+1;if(best<0||n[v]>n[best])best=v}}if(k>4){var d=Math.hypot(x-COLS/2,y-ROWS/2)/60;big.push([x+1.5,y+1.5,best,d*.42+rnd(x*9+y)*.42,d])}}
+    place();base();raf(tick)}
+  function paint(list,size){var by=[],i;for(i=0;i<list.length;i++){var r=size(list[i]);if(r>.15)(by[list[i][2]]=by[list[i][2]]||[]).push(X+list[i][0]*S,Y+list[i][1]*S,r)}
+    for(i=0;i<by.length;i++)if(by[i]){g.fillStyle='#'+pal[i];g.beginPath();for(var a=by[i],k=0;k<a.length;k+=3){var q=a[k+2];if(q<1.3*D)g.rect(a[k]-q,a[k+1]-q,q*2,q*2);else{g.moveTo(a[k]+q,a[k+1]);g.arc(a[k],a[k+1],q,0,6.3)}}g.fill()}}
+  function tick(now){var dt=Math.min(.05,(now-(last||now))/1000);last=now;
+    if(mode=='dots'){p=Math.min(goal,p+dt*Math.max(.16,(goal-p)*3.2));p=Math.min(p,1);
+      g.fillStyle='#0d0a11';g.fillRect(X-S*4,Y-S*4,S*(COLS+8),S*(ROWS+8));var a=p/.74,b=(p-.74)/.26;
+      // coarse dots light up from the middle outwards, breathing a little; then each splits into nine
+      if(b<1)paint(big,function(d){var k=ease((a-d[3])/.16),z=1-ease((b-d[4]*.5)/.5);return S*1.32*k*z*(1+.07*Math.sin(now/260-d[4]*7))});
+      if(b>0)paint(fine,function(d){return S*.62*ease((b-d[3]*.7)/.4)});
+      if(p>=1){mode='hold';say('sharp')}}
+    else if(mode=='open'){if(!cells){t1=now;g.globalCompositeOperation='source-over';var q=Math.max(24*D,Math.sqrt(W*H)/36),far=Math.hypot(W/2,H*.54)+q;cells=[];g.fillStyle='#0d0a11';g.fillRect(X-S*4,Y-S*4,S*(COLS+8),S*(ROWS+8));for(var j=0;j*q<H+q;j++)for(var i=0;i*q<W+q;i++){var x=i*q+(j%2?q/2:0),y=j*q;cells.push([x,y,Math.hypot(x-W/2,y-H*.46)/far*.62,q])}cells.sort(function(m,n){return m[2]-n[2]});g.globalCompositeOperation='destination-out';g.fillStyle='#000'}
+      var t=(now-t1)/820;if(t>=1){g.clearRect(0,0,W,H);say('done');return}g.beginPath();for(i=from;i<cells.length;i++){var e=cells[i],k=(t-e[2])/.38;if(k<=0)break;if(k>=1&&i==from)from++;k=k>1?1:k;var r=e[3]*.8*k*(2-k);g.moveTo(e[0]+r,e[1]);g.arc(e[0],e[1],r,0,6.3)}g.fill()}
+    raf(tick)}
+  return function(m){if(m.canvas)start(m);else if(m.p!=null)goal=Math.max(goal,m.p);else if(m.open){mode='open'}else if(m.w&&c&&mode!='open'){W=c.width=m.w;H=c.height=m.h;place();base()}}}
+function heard(m){if(m=='sharp'){ld.classList.add('sharp');setTimeout(function(){ld.classList.add('open');send({open:1})},620)}if(m=='done')gone()}
+function gone(){over=true;ld.classList.add('gone');if(worker){worker.terminate();worker=null}}
+var worker=null,send,d=Math.min(devicePixelRatio||1,2),first={w:Math.round(innerWidth*d),h:Math.round(innerHeight*d),d:d,data:DATA,pal:PAL};
+if(calm){img.style.transition='none';ld.classList.add('sharp');send=function(){}}
+else{try{if(!cv.transferControlToOffscreen||!window.Worker)throw 0;worker=new Worker(URL.createObjectURL(new Blob(['var h=('+engine+')(function(m){postMessage(m)});onmessage=function(e){h(e.data)}'],{type:'text/javascript'})));var off=cv.transferControlToOffscreen();first.canvas=off;worker.onmessage=function(e){heard(e.data)};worker.onerror=function(){gone()};send=function(m){if(worker)worker.postMessage(m)};worker.postMessage(first,[off])}
+catch(e){worker=null;var cv2=cv.cloneNode();cv.replaceWith(cv2);send=engine(heard);first.canvas=cv2;send(first)}}
+window.pupLoad=function(p){real=Math.max(real,Math.min(1,p));if(real>=1&&calm&&!over){ld.classList.add('open');setTimeout(gone,320)}};
+(function tick(){if(over)return;var k=Math.max(real,Math.min(.3,(Date.now()-t0)/5000));send({p:k});requestAnimationFrame(tick)})();
+addEventListener('resize',function(){if(!over)send({w:Math.round(innerWidth*d),h:Math.round(innerHeight*d)})});
+new MutationObserver(function(){if(document.body.classList.contains('ready'))window.pupLoad(1)}).observe(document.body,{attributes:true,attributeFilter:['class']});
+var c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))addEventListener('load',function(){window.pupLoad(1)});
+setTimeout(function(){window.pupLoad(1)},20000);setTimeout(function(){if(!over)gone()},26000);
+})();
+</script>
 <header class="bar">
   <a class="brand" href="#top" onclick="(window.goTop?goTop():scrollTo(0,0));return false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5S2.5 12.7 2.5 7.6A4 4 0 0110 5.6a4 4 0 017.5 2C17.5 12.7 10 17.5 10 17.5z"/></svg>Pupland</a>
   <div class="bar-r">
@@ -37,52 +87,52 @@
     <article class="stop" data-i="1" aria-labelledby="st1">
       <h2 id="st1">Arcade</h2>
       <p class="line">A claw machine full of plushies. Every catch hides a clip from the stream.</p>
-      <div class="acts"><sakuga-button data-enter="arcade">Enter the arcade</sakuga-button><button class="ghost" data-next="2">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="arcade">Enter the arcade</sakuga-button><button class="ghost" data-next="2">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="0" aria-label="Back to the top view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Top view</button></div>
     </article>
     <article class="stop" data-i="2" aria-labelledby="st2">
       <h2 id="st2">Balloon stand</h2>
       <p class="line">Work the pump. Keep the needle in the pink, then let your balloon go.</p>
-      <div class="acts"><sakuga-button data-enter="balloon">Blow one up</sakuga-button><button class="ghost" data-next="3">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="balloon">Blow one up</sakuga-button><button class="ghost" data-next="3">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="1" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="3" aria-labelledby="st3">
       <h2 id="st3">Shooting range</h2>
       <p class="line">Ten shots at gliding ducks. More hits, rarer clip.</p>
-      <div class="acts"><sakuga-button data-enter="range">Step up to the range</sakuga-button><button class="ghost" data-next="4">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="range">Step up to the range</sakuga-button><button class="ghost" data-next="4">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="2" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="4" aria-labelledby="st4">
       <h2 id="st4">Candy floss</h2>
       <p class="line">Circle the stick round the bowl. How fast you spin decides what comes out.</p>
-      <div class="acts"><sakuga-button data-enter="floss">Spin some floss</sakuga-button><button class="ghost" data-next="5">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="floss">Spin some floss</sakuga-button><button class="ghost" data-next="5">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="3" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="5" aria-labelledby="st5">
       <h2 id="st5">Kingyo scooping</h2>
       <p class="line">Scoop a goldfish with a paper poi. Its colour picks the quote.</p>
-      <div class="acts"><sakuga-button data-enter="quotes">Pick up a poi</sakuga-button><button class="ghost" data-next="6">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="quotes">Pick up a poi</sakuga-button><button class="ghost" data-next="6">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="4" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="6" aria-labelledby="st6">
       <h2 id="st6">Pup’s looks</h2>
       <p class="line">Every model Pup has worn, from the first one to the chibis.</p>
-      <div class="acts"><sakuga-button data-enter="looks">See the looks</sakuga-button><button class="ghost" data-next="7">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="looks">See the looks</sakuga-button><button class="ghost" data-next="7">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="5" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="7" aria-labelledby="st7">
       <h2 id="st7">Scoreboard</h2>
       <p class="line">Panics, Zanget crashouts, Gatsby borks and every battle lost to gravity.</p>
-      <div class="acts"><sakuga-button data-enter="stats">Read the scoreboard</sakuga-button><button class="ghost" data-next="8">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="stats">Read the scoreboard</sakuga-button><button class="ghost" data-next="8">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="6" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="8" aria-labelledby="st8">
       <h2 id="st8">Gatsby and Tony</h2>
       <p class="line">Pet them, throw them treats, and pin a note on the message wall behind them.</p>
-      <div class="acts"><sakuga-button data-enter="pets">Say hello</sakuga-button><button class="ghost" data-next="9">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="pets">Say hello</sakuga-button><button class="ghost" data-next="9">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="7" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="9" aria-labelledby="st9">
       <h2 id="st9">Fan cinema</h2>
       <p class="line">Edits, animations and short films made by chat.</p>
-      <div class="acts"><sakuga-button data-enter="cinema">Take a seat</sakuga-button><button class="ghost" data-next="10">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="cinema">Take a seat</sakuga-button><button class="ghost" data-next="10">Next stall<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button><button class="ghost prev" data-prev="8" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <article class="stop" data-i="10" aria-labelledby="st10">
       <h2 id="st10">The big top</h2>
       <p class="line">The year on stream as a story you tap through, with a card pack at the end.</p>
-      <div class="acts"><sakuga-button data-enter="wrapped">Open Pup Wrapped</sakuga-button><button class="ghost" data-next="0">Back to top<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button></div>
+      <div class="acts"><sakuga-button data-enter="wrapped">Open Pup Wrapped</sakuga-button><button class="ghost" data-next="0">Back to top<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button><button class="ghost prev" data-prev="9" aria-label="Previous stall"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Previous</button></div>
     </article>
     <nav id="ringmap" aria-label="Map of the fair">
       <div class="mm"><svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="mm-clip"><circle r="48"/></clipPath><pattern id="mm-chk" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#ff5c9f"/><rect width="2" height="2" fill="#17121c"/><rect x="2" y="2" width="2" height="2" fill="#17121c"/></pattern><pattern id="mm-str" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#fff"/><rect width="1.5" height="3" fill="#ff5c9f"/></pattern><pattern id="mm-str2" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="#fff"/><rect width="1.5" height="3" fill="#81D8D0"/></pattern></defs><g clip-path="url(#mm-clip)"><circle r="50" fill="#27504a"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#4a3f55" transform="rotate(-144.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#4a3f55" transform="rotate(-72.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#4a3f55" transform="rotate(0.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#4a3f55" transform="rotate(72.0)"/><rect x="-2.8" y="20" width="5.6" height="40" fill="#4a3f55" transform="rotate(144.0)"/><circle cx="-19.3" cy="38.6" r="2.3" fill="#3f8f88"/><circle cx="-43.0" cy="-9.9" r="3.5" fill="#3f8f88"/><circle cx="9.4" cy="41.8" r="2.3" fill="#c9206b"/><circle cx="37.4" cy="24.0" r="3.5" fill="#3f8f88"/><circle cx="-40.4" cy="-15.0" r="2.4" fill="#c9206b"/><circle cx="32.4" cy="29.6" r="2.3" fill="#2f6b64"/><circle cx="-39.1" cy="-18.8" r="3.0" fill="#3f8f88"/><circle cx="12.4" cy="43.8" r="3.3" fill="#c9206b"/><circle cx="-28.1" cy="33.3" r="3.2" fill="#2f6b64"/><circle cx="-45.9" cy="-7.3" r="2.6" fill="#c9206b"/><circle r="38" fill="#3a3044"/><circle r="30" fill="none" stroke="#4e4159" stroke-width=".8"/><circle r="22" fill="none" stroke="#4e4159" stroke-width=".8"/><circle r="38" fill="none" stroke="#3fa89f" stroke-width="1.8"/><line x1="0" y1="0" x2="6.4" y2="-26.2" stroke="#ff5c9f" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="26.9" y2="-2.0" stroke="#ff5c9f" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="10.2" y2="25.0" stroke="#ff5c9f" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="-20.6" y2="17.4" stroke="#ff5c9f" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><line x1="0" y1="0" x2="-23.0" y2="-14.2" stroke="#ff5c9f" stroke-width=".9" stroke-dasharray="1.2 1.8" stroke-linecap="round"/><g class="mm-top"><path d="M0 0L9.00 0.00A9 9 0 0 1 8.11 3.90Z" fill="#f3edef"/><path d="M0 0L8.11 3.90A9 9 0 0 1 5.61 7.04Z" fill="#ff5c9f"/><path d="M0 0L5.61 7.04A9 9 0 0 1 2.00 8.77Z" fill="#f3edef"/><path d="M0 0L2.00 8.77A9 9 0 0 1 -2.00 8.77Z" fill="#ff5c9f"/><path d="M0 0L-2.00 8.77A9 9 0 0 1 -5.61 7.04Z" fill="#f3edef"/><path d="M0 0L-5.61 7.04A9 9 0 0 1 -8.11 3.90Z" fill="#ff5c9f"/><path d="M0 0L-8.11 3.90A9 9 0 0 1 -9.00 0.00Z" fill="#f3edef"/><path d="M0 0L-9.00 0.00A9 9 0 0 1 -8.11 -3.90Z" fill="#ff5c9f"/><path d="M0 0L-8.11 -3.90A9 9 0 0 1 -5.61 -7.04Z" fill="#f3edef"/><path d="M0 0L-5.61 -7.04A9 9 0 0 1 -2.00 -8.77Z" fill="#ff5c9f"/><path d="M0 0L-2.00 -8.77A9 9 0 0 1 2.00 -8.77Z" fill="#f3edef"/><path d="M0 0L2.00 -8.77A9 9 0 0 1 5.61 -7.04Z" fill="#ff5c9f"/><path d="M0 0L5.61 -7.04A9 9 0 0 1 8.11 -3.90Z" fill="#f3edef"/><path d="M0 0L8.11 -3.90A9 9 0 0 1 9.00 -0.00Z" fill="#ff5c9f"/><circle r="9" fill="none" stroke="#0d0a11" stroke-width="1.2"/><circle r="1.6" fill="#81D8D0"/></g><g class="mm-st" data-st="1" transform="translate(0.0 -31.3)"><g transform="rotate(-180.0)"><rect x="-6.5" y="-4.5" width="13" height="10" rx="2.2" fill="url(#mm-chk)" stroke="#0d0a11" stroke-width="1.2"/><rect x="-6.5" y="-6" width="13" height="2.6" rx="1.3" fill="#81D8D0"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="2" transform="translate(18.4 -25.3)"><g transform="rotate(-144.0)"><rect x="-5.5" y="-4" width="11" height="8" rx="1.6" fill="#81d8d0" stroke="#0d0a11" stroke-width="1"/><path d="M-1.8-4v8M1.8-4v8" stroke="#17121c" stroke-width="1.6"/><circle cx="-2.6" cy="4.6" r="2" fill="#ff5c9f" stroke="#0d0a11" stroke-width=".7"/><circle cx="2.6" cy="4.6" r="2" fill="#f3edef" stroke="#0d0a11" stroke-width=".7"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="4" transform="translate(29.8 9.7)"><g transform="rotate(-72.0)"><rect x="-5.5" y="-4" width="11" height="8" rx="1.6" fill="#f3edef" stroke="#0d0a11" stroke-width="1"/><path d="M-1.8-4v8M1.8-4v8" stroke="#ff5c9f" stroke-width="1.6"/><circle r="2.9" fill="#ff9cc4" stroke="#0d0a11" stroke-width=".7"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="3" transform="translate(29.8 -9.7)"><g transform="rotate(-108.0)"><rect x="-6.5" y="-4" width="13" height="9" rx="2" fill="#f3edef" stroke="#0d0a11" stroke-width="1"/><rect x="-7" y="-6.5" width="14" height="4.4" rx="1.6" fill="url(#mm-str)"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="5" transform="translate(18.4 25.3)"><g transform="rotate(-36.0)"><rect x="-6" y="-1" width="12" height="7" rx="2" fill="#3fa89f" stroke="#0d0a11" stroke-width="1"/><circle cy="-5.2" r="3.6" fill="#81d8d0" stroke="#0d0a11" stroke-width="1.1"/><circle cx="-1" cy="-5.6" r=".9" fill="#ff7a45"/><circle cx="1.2" cy="-4.6" r=".8" fill="#ffd76a"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="6" transform="translate(0.0 31.3)"><g><rect x="-6" y="-5" width="12" height="10" rx="1.4" fill="#81d8d0" stroke="#0d0a11" stroke-width="1"/><rect x="-4" y="-3" width="8" height="6.4" rx=".6" fill="#2a1f33" stroke="#ffd76a" stroke-width=".7"/><circle cy="-.6" r="1.6" fill="#a8e6ff"/><path d="M-2.6 3.2a2.6 2.2 0 0 1 5.2 0z" fill="#17121c"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="7" transform="translate(-18.4 25.3)"><g transform="rotate(36.0)"><rect x="-7" y="-2" width="14" height="4.4" rx="1" fill="#17121c" stroke="#ff5c9f" stroke-width="1.2"/><path d="M-4 .2h3M1 .2h3" stroke="#81d8d0" stroke-width="1"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="8" transform="translate(-29.0 9.4)"><g><circle r="6.2" fill="#33524b" stroke="#0d0a11" stroke-width="1.1"/><ellipse cy="1.6" rx="2.3" ry="1.9" fill="#f3edef"/><circle cx="-2.7" cy="-.6" r="1" fill="#f3edef"/><circle cx="-1" cy="-2.2" r="1.05" fill="#f3edef"/><circle cx="1" cy="-2.2" r="1.05" fill="#f3edef"/><circle cx="2.7" cy="-.6" r="1" fill="#f3edef"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="9" transform="translate(-29.8 -9.7)"><g transform="rotate(108.0)"><rect x="-6.5" y="-4" width="13" height="9.5" rx="2" fill="#c9206b" stroke="#0d0a11" stroke-width="1.1"/><rect x="-7.5" y="-6.4" width="15" height="3" rx="1.5" fill="#f3edef" stroke="#ffd76a" stroke-width=".8"/></g><g transform="translate(5.5 -5.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g class="mm-st" data-st="10"><g transform="translate(6.5 -6.5)"><path class="mm-star" d="M0-3.4l1 2.1 2.3.3-1.7 1.6.4 2.3L0 1.7l-2 1.1.4-2.3-1.7-1.6 2.3-.3z"/></g></g><g id="mm-you" class="sky"><g class="mm-head"><path class="mm-cone" d="M0 0L21 -11A23.7 23.7 0 0 1 21 11Z"/><g class="mm-pup"><ellipse cx="-1.4" cy="-3.6" rx="1.6" ry="2.6" fill="#e9b98f" transform="rotate(-30 -1.4 -3.6)"/><ellipse cx="-1.4" cy="3.6" rx="1.6" ry="2.6" fill="#e9b98f" transform="rotate(30 -1.4 3.6)"/><circle r="4" fill="#f3edef" stroke="#0d0a11" stroke-width="1"/><circle cx="2.6" r="1.6" fill="#fff" stroke="#0d0a11" stroke-width=".6"/><circle cx="3.6" r=".7" fill="#0d0a11"/></g></g><g class="mm-bal"><path d="M-2.2 4.6h4.4l-.8 2.6h-2.8z" fill="#e9b98f"/><path d="M-2 4.6L-3.6 1M2 4.6L3.6 1" stroke="#0d0a11" stroke-width=".5"/><circle cy="-2" r="5.4" fill="#ff5c9f" stroke="#0d0a11" stroke-width="1"/><path d="M0-7.4C-2.4-4 -2.4 0 0 3.4" fill="none" stroke="#0d0a11" stroke-width=".8"/><circle cx="-1.8" cy="-4" r="1" fill="#fff" opacity=".8"/></g></g></g><circle r="48" fill="none" stroke="#0d0a11" stroke-width="3"/><circle r="49.4" fill="none" stroke="#ff5c9f" stroke-width="1.2" stroke-dasharray="1.5 3" stroke-linecap="round"/></svg><button data-i="1" data-name="Arcade" style="left:50.0%;top:18.7%" aria-label="Walk to Arcade"></button><button data-i="3" data-name="Shooting range" style="left:79.8%;top:40.3%" aria-label="Walk to Shooting range"></button><button data-i="5" data-name="Kingyo scooping" style="left:68.4%;top:75.3%" aria-label="Walk to Kingyo scooping"></button><button data-i="6" data-name="Pup’s looks" style="left:50.0%;top:81.3%" aria-label="Walk to Pup’s looks"></button><button data-i="7" data-name="Scoreboard" style="left:31.6%;top:75.3%" aria-label="Walk to Scoreboard"></button><button data-i="8" data-name="Gatsby and Tony" style="left:21.0%;top:59.4%" aria-label="Walk to Gatsby and Tony"></button><button data-i="9" data-name="Fan cinema" style="left:20.2%;top:40.3%" aria-label="Walk to Fan cinema"></button><button data-i="2" data-name="Balloon stand" style="left:68.4%;top:24.7%" aria-label="Walk to Balloon stand"></button><button data-i="4" data-name="Candy floss" style="left:79.8%;top:59.7%" aria-label="Walk to Candy floss"></button><button data-i="10" data-name="The big top" style="left:50.0%;top:50.0%" aria-label="Walk to The big top"></button><span id="mm-stamps" class="mm-stamps"></span><div class="mm-tag" id="mm-tag" role="status" aria-live="polite"><b></b><small></small></div></div><button class="mm-home" id="mm-home" type="button" aria-label="Back to the top view"><svg viewBox="0 0 40 74" aria-hidden="true"><path class="str" d="M20 47c-5 6 5 10 0 16s4 8 0 11"/><path class="bal" d="M20 3c10.5 0 17 8.6 17 18.4C37 33 28.6 42 20 43.5 11.4 42 3 33 3 21.4 3 11.6 9.5 3 20 3z"/><path class="knot" d="M16.6 43.2h6.8l-1.8 4h-3.2z"/><ellipse class="hi" cx="12.5" cy="15" rx="3.4" ry="6.2" transform="rotate(-24 12.5 15)"/></svg></button>
@@ -211,28 +261,48 @@
 
 <div class="room" id="room-stats" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="rt-stats">
   <div class="rbar"><sakuga-button class="leave" variant="secondary">Back to the fair</sakuga-button><button class="sound" type="button" aria-label="Sound on"><svg><use href="#i-sound"/></svg></button></div>
-  <div class="ri booth">
-    <div class="bside">
-      <h2 id="rt-stats">Counted on stream</h2>
-      <p class="lead">Everything chat keeps score of, on one board.</p>
-      <div class="practice"><p class="shelf-h">Practice panic</p><p class="note">Only counts on your screen. Go on.</p><button class="panicbtn" id="panic" type="button"><span>Panic</span></button><p class="mine"><b id="mypanic">0</b> practice panics</p></div>
-    </div>
-    <div class="bstage">
-      <div class="board" id="board">
-        <div class="b-hero"><p class="b-lab">Panic counter</p><div class="odo" data-stat="panic"></div><p class="b-note" id="note-panic"></p></div>
-        <div class="b-tiles" id="tiles"></div>
-        <div class="b-riv" id="b-riv"></div>
-        <p class="b-stream" id="b-stream"></p>
-      </div>
+  <div class="ri sb">
+    <header class="sb-marq"><span class="sb-bulbs" aria-hidden="true"><svg><rect pathLength="440"/></svg><svg><rect pathLength="440"/></svg></span><p class="sb-kick">Counted live by chat</p><h2 id="rt-stats">Scoreboard</h2></header>
+    <section class="sb-hero" aria-label="Panic counter">
+      <p class="sb-lab" id="sb-hero-lab">Panics</p>
+      <div class="sb-flaps" id="sb-flaps"></div>
+      <p class="sb-note" id="note-panic"></p>
+    </section>
+    <section class="sb-tally" aria-labelledby="sb-th"><div class="sb-th"><h3 id="sb-th">The tally</h3><p>Ranked, highest first</p></div><ol class="sb-list" id="sb-list"></ol></section>
+    <div class="sb-low">
+      <section class="sb-riv" id="b-riv" aria-label="Marvel Rivals heroes"></section>
+      <section class="sb-stream" aria-label="On stream"><h3>On stream</h3><div id="b-stream"></div></section>
     </div>
   </div>
 </div>
 
 <div class="room" id="room-looks" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="rt-looks">
   <div class="rbar"><sakuga-button class="leave" variant="secondary">Back to the fair</sakuga-button><button class="sound" type="button" aria-label="Sound on"><svg><use href="#i-sound"/></svg></button></div>
-  <div class="ri lk-ri">
-    <div class="lk-head"><h2 id="rt-looks">Pup’s looks</h2><p class="lead">Every model so far. Tap one to see it up close.</p></div>
-    <div class="lk-grid" id="lk-grid" role="list"></div>
+  <div class="ri gk">
+    <div class="gk-stage">
+      <div class="gk-mach" id="gk-mach">
+        <div class="gk-art back" id="gk-back" aria-hidden="true"></div>
+        <canvas id="gk-c" width="600" height="600" aria-label="The dome, full of capsules. Poke them."></canvas>
+        <div class="gk-art front" id="gk-front" aria-hidden="true"></div>
+        <div class="gk-screen" id="gk-screen" aria-hidden="true"></div>
+        <button class="gk-crank" id="gk-crank" type="button" aria-label="Turn the crank"><i></i></button>
+        <div class="gk-chute"><button class="gk-ball" id="gk-ball" type="button" aria-label="Open the capsule" hidden><i></i></button></div>
+      </div>
+      <button class="gk-pup" id="gk-pup" type="button" aria-label="Boop Pup"><span id="gk-say"></span><img src="assets/pup-logo.webp" alt=""></button>
+      <div class="gk-btns"><button class="bigbtn gk-go" id="gk-turn" type="button">Turn the crank</button><button class="btn2" id="gk-shake" type="button">Shake it</button></div>
+      <p class="gk-tip" id="gk-tip" role="status">Drag the crank round, or poke the capsules</p>
+    </div>
+    <div class="gk-side">
+      <span class="sb-bulbs" aria-hidden="true"><svg><rect pathLength="640"/></svg><svg><rect pathLength="640"/></svg></span>
+      <div class="gk-head"><h2 id="rt-looks">Pup’s looks</h2><p class="gk-count"><b id="gk-n">0</b><span>of <i id="gk-of">9</i> won</span></p></div>
+      <div class="gk-shelf" id="gk-shelf" role="list" aria-label="Your looks"></div>
+    </div>
+  </div>
+  <div class="gk-rev" id="gk-rev" aria-hidden="true">
+    <div class="gk-rays"></div>
+    <button class="gk-open" id="gk-open" type="button" aria-label="Crack the capsule"><i class="gk-half t"></i><i class="gk-half b"></i><svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 100l-16 -22l10 -14l-20 -30"/><path d="M100 100l26 -12l6 18l34 -8"/><path d="M100 100l-8 24l-24 4l-6 34M100 100l14 26l22 6l8 26"/></svg></button><p class="gk-hit" id="gk-hit">Tap it open</p>
+    <figure class="gk-card"><span class="gk-tag" id="gk-tag">New look!</span><div class="gk-pic"><img id="gk-img" alt=""></div><figcaption id="gk-name"></figcaption><p class="gk-sub" id="gk-sub"></p>
+      <div class="gk-acts"><button class="btn1" id="gk-again" type="button">Turn again</button><button class="btn2" id="gk-close" type="button">Close</button></div></figure>
   </div>
   <div class="lk-big" id="lk-big" aria-hidden="true"><button class="lk-x" type="button" aria-label="Close">×</button><button class="lk-nav" data-d="-1" type="button" aria-label="Previous look">‹</button><figure><img alt=""><figcaption></figcaption></figure><button class="lk-nav" data-d="1" type="button" aria-label="Next look">›</button></div>
 </div>
@@ -291,7 +361,7 @@
   <div class="sheet-in"><button class="sheet-x" type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button>
     <h2 id="col-who">Your collection</h2>
     <div class="col-acc"><span id="col-note"></span><button class="btn1" id="col-in" type="button" hidden>Log in with Twitch</button><button class="btn2" id="col-out" type="button" hidden>Log out</button><button class="lnk" id="col-del" type="button" hidden>Delete my data</button></div>
-    <div class="col-tabs" role="tablist" aria-label="Collection"><button role="tab" id="tab-balloon" data-k="balloon" type="button" aria-controls="col-grid">Balloons <small></small></button><button role="tab" id="tab-floss" data-k="floss" type="button" aria-controls="col-grid">Candy floss <small></small></button><button role="tab" id="tab-clip" data-k="clip" type="button" aria-controls="col-grid">Clips <small></small></button><button role="tab" id="tab-quote" data-k="quote" type="button" aria-controls="col-grid">Quotes <small></small></button></div>
+    <div class="col-tabs" role="tablist" aria-label="Collection"><button role="tab" id="tab-balloon" data-k="balloon" type="button" aria-controls="col-grid">Balloons <small></small></button><button role="tab" id="tab-floss" data-k="floss" type="button" aria-controls="col-grid">Candy floss <small></small></button><button role="tab" id="tab-look" data-k="look" type="button" aria-controls="col-grid">Looks <small></small></button><button role="tab" id="tab-clip" data-k="clip" type="button" aria-controls="col-grid">Clips <small></small></button><button role="tab" id="tab-quote" data-k="quote" type="button" aria-controls="col-grid">Quotes <small></small></button></div>
     <div class="clip-box" id="col-play" hidden></div>
     <p id="col-left"></p><div id="col-grid" role="tabpanel"></div>
   </div>

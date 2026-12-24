@@ -74,20 +74,25 @@ function setActive(i) {
   if (i === active) return; active = i; cards.forEach((c) => c.classList.toggle('on', +c.dataset.i === i)); dots.forEach((d) => d.classList.toggle('on', +d.dataset.i === i)); glyphs.forEach((g) => g.classList.toggle('on', +g.dataset.st === i)); intro.classList.toggle('on', i === 0); document.body.classList.toggle('at-stop', i > 0);
   const c = cards.find((x) => +x.dataset.i === i); if (c) document.documentElement.style.setProperty('--card', c.offsetHeight + 'px'); // on phones the map sits just above the card
 }
-document.querySelectorAll('[data-next]').forEach((b) => b.addEventListener('click', () => scrollToStop(+b.dataset.next)));
+document.querySelectorAll('[data-next]').forEach((b) => b.addEventListener('click', () => { window.pupSound?.('step', 1); scrollToStop(+b.dataset.next); }));
+document.querySelectorAll('[data-prev]').forEach((b) => b.addEventListener('click', () => { window.pupSound?.('step', 0); scrollToStop(+b.dataset.prev); }));
 
 // ── going in: straight ahead through the doorway, or up to the counter, while the room fades in. Coming out is the same walk backwards ──
 const DOOR = { arcade: [1.3, 1.45, -2], cinema: [1.3, 1.45, -2], wrapped: [1.1, 1.5, -3], balloon: [3.1, 2.0, 0], floss: [3.1, 2.0, 0], range: [3.3, 2.0, -1], quotes: [4.1, 1.9, 2.4, 0.6], stats: [2.6, 3.1, 0], looks: [3.1, 2.0, 0] }; // how far from the stall's middle to stop, eye height, and where to look
 const doorOf = (id) => { const s = ST(id), [z, y, lz, ly] = DOOR[id], out = id === 'wrapped' ? (q) => BIG + q : (q) => RING - q, d = dir(s.a); return { p: d.clone().multiplyScalar(out(z)).setY(y), t: d.clone().multiplyScalar(out(lz)).setY(ly ?? y) }; };
-const fade = (el, on) => el.animate({ opacity: on ? [0, 1] : [1, 0] }, { duration: reduce ? 1 : on ? 420 : 300, easing: 'ease-out', fill: 'forwards' });
-function openRoom() { const p = $('#room-' + room); p.scrollTop = 0; p.setAttribute('aria-hidden', 'false'); [...p.querySelectorAll('.ri > *')].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 6))); p.classList.add('on', 'show'); fade(p, true); window.onRoom?.(room); setTimeout(() => p.querySelector('.leave')?.focus?.({ preventScroll: true }), 450); }
+// the walk in is covered by a curtain of dots in the stall's own colours, and the room is put up behind it, so no slow first frame is ever seen
+const SHADE = { arcade: ['#2a1230', '#ff5c9f'], balloon: ['#123236', '#81d8d0'], range: ['#3a1430', '#ffd08a'], floss: ['#451a3a', '#ff8fbf'], quotes: ['#0f2c31', '#f3a26b'], looks: ['#4a123a', '#ff5c9f'], stats: ['#1f1838', '#ffd08a'], cinema: ['#221436', '#b89be6'], wrapped: ['#3f1233', '#ffd08a'] };
+const shade = () => ({ color: SHADE[room][0], edge: SHADE[room][1] }), twoFrames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); let busy = false;
+const noteOf = (id) => Math.max(0, STALLS.findIndex((s) => s.id === id)); // every stall has its own note
+function openRoom() { const p = $('#room-' + room); p.scrollTop = 0; p.setAttribute('aria-hidden', 'false'); [...p.querySelectorAll('.ri > *')].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 6))); p.classList.add('on', 'show'); p.style.opacity = 1; window.onRoom?.(room); setTimeout(() => p.querySelector('.leave')?.focus?.({ preventScroll: true }), 450); }
 function enter(id) {
-  if (room || trans || lift || yardOn || yardT > 0 || (id === 'pets' && !yardAt)) return; room = pending = id; lenis?.stop(); document.body.classList.add('in-room'); window.pupSound?.('whoosh'); if (id === 'pets') { document.body.classList.add('yard-go'); yardOn = true; return; }
-  dash = doorOf(id); trans = { on: 1, t0: performance.now(), dur: reduce ? 1 : 950, opened: false };
+  if (room || trans || busy || lift || yardOn || yardT > 0 || (id === 'pets' && !yardAt)) return; room = pending = id; lenis?.stop(); document.body.classList.add('in-room'); window.pupSound?.('enter', noteOf(id)); if (id === 'pets') { document.body.classList.add('yard-go'); yardOn = true; return; }
+  dash = doorOf(id); trans = { on: 1, t0: performance.now(), dur: reduce ? 1 : 900, opened: false }; busy = true;
 }
 function leave() {
-  if (room === 'pets') { if (!yardOn) return; yardOn = false; $('#yard').setAttribute('aria-hidden', 'true'); document.body.classList.remove('in-yard'); window.pupSound?.('whoosh'); return; }
-  if (!room || trans || !dash) return; const p = $('#room-' + room); window.onRoomLeave?.(room); window.pupSound?.('whoosh'); trans = { on: 0 }; fade(p, false).onfinish = () => { p.classList.remove('on', 'show'); p.getAnimations().forEach((a) => a.cancel()); p.setAttribute('aria-hidden', 'true'); }; trans = { on: -1, t0: performance.now(), dur: reduce ? 1 : 850 };
+  if (room === 'pets') { if (!yardOn) return; yardOn = false; $('#yard').setAttribute('aria-hidden', 'true'); document.body.classList.remove('in-yard'); window.pupSound?.('exit', noteOf('pets')); return; }
+  if (!room || trans || busy || !dash) return; const p = $('#room-' + room), look2 = shade(); busy = true; window.pupSound?.('exit', noteOf(room));
+  window.PupDots.cover({ ...look2, ms: 380, inward: true }).then(async () => { window.onRoomLeave?.(room); p.classList.remove('on', 'show'); p.style.opacity = ''; p.setAttribute('aria-hidden', 'true'); trans = { on: -1, t0: performance.now(), dur: reduce ? 1 : 900 }; await twoFrames(); if (trans) trans.t0 = performance.now(); busy = false; window.PupDots.uncover({ ms: 480 }); });
 }
 function outside() { room = null; dash = null; document.body.classList.remove('in-room'); lenis?.start(); setTimeout(applyStamp, 300); }
 function applyDash(e) { const m = inOut(e); camera.position.lerp(dash.p, m); look.lerp(dash.t, smooth(e)); }
@@ -99,15 +104,22 @@ function stepYard(dt) {
   if (yardT === 1 && was < 1) { document.body.classList.add('in-yard'); $('#yard').setAttribute('aria-hidden', 'false'); window.onRoom?.('pets'); $('#yard .leave').focus?.({ preventScroll: true }); } if (yardT === 0 && was > 0) { document.body.classList.remove('yard-go'); window.onRoomLeave?.('pets'); outside(); } return wide ? [-0.17 * u, 0] : [0, 0.21 * u];
 }
 
-// ── back to the top: one smooth pull back and up until the whole fair is in view. The page jumps underneath, so the last frame is the first frame of the tour ──
+// ── back to the top: a bunch of balloons lets go and carries you up, with a slow quarter turn, until the whole fair is in view. The page jumps underneath, so the last frame is the first frame of the tour ──
+function balloonsUp() { // plain shapes moved by the graphics card, gone again when they leave the screen
+  if (reduce) return; const box = document.createElement('div'); box.className = 'ups'; box.setAttribute('aria-hidden', 'true'); const C = ['#ff5c9f', '#81d8d0', '#f3edef', '#ffd08a', '#b89be6'], n = W < 640 ? 7 : 11; let left = n;
+  for (let i = 0; i < n; i++) { const near = i % 3 === 0, w = (near ? 150 : 86) * (W < 640 ? 0.62 : 1) * (0.85 + Math.random() * 0.3), x = (i + 0.5) / n * 100 + (Math.random() - 0.5) * 8, c = C[i % 5], d = document.createElement('i'); d.style.cssText = `left:${x}%;width:${w}px;margin-left:${-w / 2}px`;
+    d.innerHTML = `<svg viewBox="0 0 100 260"><path d="M50 118q10 44 -3 74t4 66" fill="none" stroke="#f3edef" stroke-opacity=".55" stroke-width="2"/><ellipse cx="50" cy="56" rx="46" ry="54" fill="${c}"/><path d="M42 120l8 -12l8 12z" fill="${c}"/><path d="M50 110A46 54 0 0 0 96 56a60 60 0 0 1 -46 54z" fill="#0d0a11" opacity=".16"/><ellipse cx="33" cy="34" rx="8" ry="14" fill="#fff" opacity=".6" transform="rotate(24 33 34)"/></svg>`; box.append(d);
+    const s = (Math.random() - 0.5) * 60; d.animate([{ transform: `translate3d(0,0,0) rotate(${-s / 10}deg)` }, { transform: `translate3d(${s}px,${-(H + w * 2.8)}px,0) rotate(${s / 8}deg)` }], { duration: (near ? 1250 : 1750) + Math.random() * 250, delay: Math.random() * 420, easing: 'cubic-bezier(.4,.1,.7,1)', fill: 'both' }).onfinish = () => { if (!--left) box.remove(); }; }
+  document.body.append(box);
+}
 window.goTop = () => {
-  if (lift || room || trans) return; if (!lenis) { scrollTo({ top: 0, behavior: 'auto' }); return; } const end = tourTop + tourLen, y = lenis.animatedScroll; hideTag(true);
-  const go = () => { if (kf < 0.6) { glideTo(0, 1.6); return; } const from = polar(camera.position, look); lift = { t0: 0, from, L: look.clone(), fov: baseFov }; lenis.scrollTo(0, { immediate: true, force: true }); lenis.stop(); armed = false; setActive(-1); document.body.classList.add('lifting'); window.pupSound?.('whoosh'); };
+  if (lift || room || trans || busy) return; if (!lenis) { scrollTo({ top: 0, behavior: 'auto' }); return; } const end = tourTop + tourLen, y = lenis.animatedScroll; hideTag(true);
+  const go = () => { if (kf < 0.6) { glideTo(0, 1.6); return; } const from = polar(camera.position, look); lift = { t0: 0, from, L: look.clone(), fov: baseFov }; lenis.scrollTo(0, { immediate: true, force: true }); lenis.stop(); armed = false; setActive(-1); document.body.classList.add('lifting'); balloonsUp(); window.pupSound?.('rise'); };
   if (y > end + 4) lenis.scrollTo(end, { duration: clamp((y - end) / H * 0.6, 0.4, 1), easing: inOut, lock: true, onComplete: () => requestAnimationFrame(go) }); else go();
 };
 function applyLift(now) {
-  const q = lift; if (!q.t0) q.t0 = now; const t = clamp((now - q.t0) / 2300), u = smooth(clamp((t - 0.06) / 0.94)), [d0, a0, e0] = q.from, [d1, a1, e1] = polar(K[0].p, K[0].t); look.lerpVectors(q.L, K[0].t, smooth(u)); const d = d0 * Math.pow(d1 / d0, u);
-  orbit(d, angLerp(a0, a1, smooth(clamp(u * 1.35))), lerp(e0, e1 + 0.42 * (1 - smooth(clamp(u * 1.6))), smooth(clamp(t / 0.34)))); baseFov = lerp(q.fov, K[0].fov, smooth(u)); if (t >= 1) { lift = null; document.body.classList.remove('lifting'); lenis.start(); }
+  const q = lift; if (!q.t0) q.t0 = now; const t = clamp((now - q.t0) / 2000), u = smooth(clamp((t - 0.06) / 0.94)), [d0, a0, e0] = q.from, [d1, a1, e1] = polar(K[0].p, K[0].t); look.lerpVectors(q.L, K[0].t, smooth(u)); const d = d0 * Math.pow(d1 / d0, u);
+  orbit(d, angLerp(a0, a1, smooth(clamp(u * 1.35))) + 0.55 * Math.sin(Math.PI * u) * (1 - u), lerp(e0, e1 + 0.42 * (1 - smooth(clamp(u * 1.6))), smooth(clamp(t / 0.34)))); baseFov = lerp(q.fov, K[0].fov, smooth(u)); if (t >= 1) { lift = null; document.body.classList.remove('lifting'); lenis.start(); window.pupSound?.('land'); }
 }
 if (home) { home.addEventListener('click', () => window.goTop()); home.addEventListener('pointerenter', () => { if (!lift) showTag('Back to the top', '', 8); }); home.addEventListener('pointerleave', hideTag); home.addEventListener('focus', () => { if (home.matches(':focus-visible') && !lift) showTag('Back to the top', '', 8); }); home.addEventListener('blur', hideTag); }
 const typing = (e) => e.target.closest?.('input,textarea,[contenteditable]');
@@ -121,7 +133,7 @@ function standIns() { STALLS.forEach((s) => { const big = s.id === 'wrapped', m 
 let stroke = null, moved = null;
 canvas.addEventListener('pointerdown', (e) => { if (yardT < 1 || !yardOn) return; const h = hits(e, petHits); if (h?.pet) { stroke = { x: e.clientX, y: e.clientY, d: 0 }; view.hand = e.clientX / W * 2 - 1; canvas.setPointerCapture(e.pointerId); window.onPet?.(h.pet, true); } else if (h?.wall) { e.preventDefault(); window.location.href = 'messages.html'; } });
 canvas.addEventListener('pointermove', (e) => { moved = e; }); for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { stroke = null; });
-canvas.addEventListener('click', (e) => { if (room || trans || lift) return; const id = hits(e, boxes)?.stall; if (!id) return; const i = STALLS.findIndex((s) => s.id === id) + 1; if (i === active) enter(id); else scrollToStop(i); });
+canvas.addEventListener('click', (e) => { if (room || trans || lift) return; const id = hits(e, boxes)?.stall; if (!id) return; const i = STALLS.findIndex((s) => s.id === id) + 1; if (i === active) enter(id); else { window.pupSound?.('step', 1); scrollToStop(i); } });
 function pointer() { // at most once a frame
   const e = moved; if (!e) return; moved = null; if (yardT === 1) { view.look = clamp(e.clientX / W * 2.6 - 0.9, -1, 1); view.lookY = clamp(0.9 - e.clientY / H * 2, -1, 1); view.hand = stroke ? e.clientX / W * 2 - 1 : 0; const h = hits(e, petHits); canvas.style.cursor = h?.pet ? 'grab' : h?.wall ? 'pointer' : ''; if (stroke && h?.pet) { stroke.d += Math.hypot(e.clientX - stroke.x, e.clientY - stroke.y); stroke.x = e.clientX; stroke.y = e.clientY; if (stroke.d > 55) { stroke.d = 0; window.onPet?.(h.pet, false); } } }
   else if (e.pointerType === 'mouse' && !room) canvas.style.cursor = !lift && hits(e, boxes) ? 'pointer' : '';
@@ -136,7 +148,9 @@ function frame(now) {
   requestAnimationFrame(frame); const ms = now - last, dt = Math.min(0.05, Math.max(0, ms / 1000)); last = now; view.T += dt; clock.value = reduce ? 0 : view.T; view.room = room;
   lenis?.raf(now); settle(now); const y = lenis ? lenis.animatedScroll : scrollY; kf = keyAt(y); if (y > tourTop + tourLen + H && !room && !lift) return; // the fair has scrolled out of sight
   if (lift) applyLift(now); else cameraAt(kf); const [sx, sy] = yardAt ? stepYard(Math.min(0.25, Math.max(0, ms / 1000))) : [0, 0];
-  if (trans?.on) { const k = clamp((now - trans.t0) / trans.dur); dashE = trans.on > 0 ? k : 1 - k; if (trans.on > 0 && !trans.opened && k > 0.62) { trans.opened = true; openRoom(); } if (k >= 1) { const on = trans.on; trans = null; if (on < 0) { dashE = 0; outside(); } } }
+  if (trans) { const k = clamp((now - trans.t0) / trans.dur); dashE = trans.on > 0 ? k : 1 - k;
+    if (trans.on > 0 && !trans.opened && k > 0.34) { trans.opened = true; window.PupDots.cover(shade()).then(async () => { dashE = 1; trans = null; openRoom(); await twoFrames(); window.pupSound?.('arrive', noteOf(room)); await window.PupDots.uncover({ ms: 500 }); busy = false; }); }
+    if (trans.on < 0 && k >= 1) { trans = null; dashE = 0; outside(); } }
   if (dashE > 0 && dash) applyDash(dashE);
   camera.lookAt(look); camera.fov = baseFov; camera.aspect = W / H; if (sx || sy) camera.setViewOffset(W, H, -sx * W, sy * H, W, H); else if (camera.view?.enabled) camera.clearViewOffset(); camera.updateProjectionMatrix();
   if (!lift) { const n = Math.round(kf); setActive(Math.abs(kf - n) < 0.1 ? n : -1); }
@@ -147,14 +161,14 @@ function frame(now) {
 }
 
 // ── building it, a piece at a time, so the page is never frozen while it loads ──
-const breathe = () => new Promise((r) => setTimeout(r));
+let built = 0.08; const breathe = () => { built = Math.min(0.9, built + 0.06); window.pupLoad?.(built); return new Promise((r) => setTimeout(r)); };
 (async () => {
   STALLS.forEach((s) => { s.a = s.id === 'wrapped' ? BIGTOP_A : -Math.PI / 2 + s.at * TAU / 5; }); measure(); size(); cameraAt(0);
   const fonts = Promise.all(['800 40px "Grenze Gotisch"', '600 40px "Grenze Gotisch"', '700 20px Barlow'].map((f) => document.fonts.load(f))).catch(() => {}); let lateFonts = false;
   buildGround(); await Promise.race([fonts, new Promise((r) => setTimeout(() => { lateFonts = true; r(); }, 700))]); // signs are painted with the real lettering, unless the fonts are slow: then they are repainted
   await buildStalls(breathe); bake(); hangLights(); standIns(); size(); await breathe(); buildTrees(); buildWheel(); buildLife(); await breathe();
   camera.lookAt(look); camera.fov = baseFov; camera.updateProjectionMatrix(); stepSky(); stepWorld(0, 0.001); size(); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; try { await renderer.compileAsync(scene, camera); } catch (e) {}
-  measure(); requestAnimationFrame((t) => { last = t; frame(t); document.body.classList.add('ready'); }); await new Promise((r) => setTimeout(r, 60)); // the fair is up: Gatsby and Tony follow a moment later
+  window.pupLoad?.(0.95); measure(); requestAnimationFrame((t) => { last = t; frame(t); document.body.classList.add('ready'); window.pupLoad?.(1); }); await new Promise((r) => setTimeout(r, 60)); // the fair is up: Gatsby and Tony follow a moment later
   const P = await import('./fair/pets.js'); P.stepPets(0.016); stepPets = P.stepPets; yardAt = P.yardAt; petHits = [...P.petHits, ST('pets').group.userData.wallHit];
   if (lateFonts) fonts.then(() => lettered.forEach((t) => t.userData.repaint()));
 })();

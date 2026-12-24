@@ -2,8 +2,13 @@
 import * as THREE from 'three';
 import { $, COL, STALLS, ST, RINGED, RING, FACE, BIG, BIGTOP_A, TAU, ang, dir, vec, clamp, lerp, smooth, rnd, scene, clock, tex, planks, cloth, glowWall, sign, shade, skin, lit, matte, gloss, G, Part, place, tint, fuse, addBulb, bunting, rope, bulbs, haloPoints, FONT, UI } from './core.js';
 
+import LOOKS_IMG from './img/looks.webp'; // built into the bundle: a picture loaded from a file is refused by the graphics card when the page is opened from a folder
+import PUP_IMG from './img/pup.webp';
+
+const picture = (src, then) => { const i = new Image(); i.onload = () => then(i); i.src = src; return i; };
 const both = (f) => [-1, 1].forEach(f), row = (n, a, b, f) => { for (let i = 0; i < n; i++) f(n === 1 ? 0 : a + (b - a) * i / (n - 1), i); };
 const local = (g) => (x, y, z) => g.localToWorld(vec(x, y, z));
+const GLASS = new THREE.MeshPhongMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.2, shininess: 120, specular: 0xffffff, depthWrite: false });
 const WOOD = planks(COL.wood, 5), DARKWOOD = planks('#3a2734', 6), WHITEWOOD = planks('#e6dce2', 6), woodM = skin(WOOD), darkM = skin(DARKWOOD), whiteM = skin(WHITEWOOD);
 const post = (x) => G.lathe([[0.15, 0], [0.15, 0.16], [0.1, 0.22], [0.085, 0.5], [0.095, 1.5], [0.085, 2.7], [0.12, 2.8], [0.12, 2.92], [0.08, 3], [0.08, 3.2]], 16);
 // a cloth awning: it bellies between its ribs, rolls over the front rail and ends in a scalloped hem
@@ -29,16 +34,46 @@ function stand(b, at, { stripe, wall, edge, trim, skirt, name, art }) {
 }
 
 const builders = {
-  looks(g, b, at) { // Pup's looks: a small portrait booth. Three frames on the back wall take turns showing every model
-    stand(b, at, { stripe: ['#81d8d0', '#1c1622'], wall: glowWall('#4a2c5c', '#120c18', (c, w, h) => { c.globalAlpha = 0.3; c.fillStyle = '#ff5c9f'; for (let i = 0; i < 14; i++) { c.beginPath(); c.arc(rnd(i) * w, rnd(i + 5) * h * 0.8, 3 + rnd(i + 9) * 3, 0, TAU); c.fill(); } c.globalAlpha = 1; }), edge: COL.pink, trim: '#f3edef', skirt: darkM, name: 'Pup\u2019s looks' });
-    const pics = (window.CONFIG?.looks || []).map((l) => Object.assign(new Image(), { src: l.src }));
-    [-1.55, 0, 1.55].forEach((x, k) => {
-      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 320; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; let n = k;
-      const paint = () => { const c = cv.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 320); gr.addColorStop(0, '#46285a'); gr.addColorStop(1, '#140d1b'); c.fillStyle = gr; c.fillRect(0, 0, 256, 320); const im = pics[n % pics.length]; if (im?.complete && im.naturalWidth) { const s = Math.min(236 / im.naturalWidth, 300 / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; c.drawImage(im, 128 - w / 2, 320 - h, w, h); } t.needsUpdate = true; };
-      pics.forEach((im) => im.addEventListener('load', paint)); paint(); if (pics.length > 3) setInterval(() => { n += 3; paint(); }, 4200 + k * 900);
-      b.gloss(G.box(1.34, 1.7, 0.08, 0.02), COL.gold, x, 2.18, -1.46); b.skin(lit(t), G.plane(1.16, 1.5), x, 2.18, -1.41);
-    });
+  looks(g, b, at) { // Pup's looks: a giant capsule machine under its own little big top, full of capsules, with a screen, a crank and a prize chute
+    const PINK = COL.pink, CR = '#f3edef', TEAL = '#5fc4bb', striped = cloth([PINK, CR], 16);
+    // the stage: a round deck with a striped skirt
+    b.skin(lit(cloth(['#e0508c', '#e6dde2'], 16)), G.cyl(2.35, 2.42, 0.34, 40), 0, 0.17, 0.1).gloss(G.cyl(2.42, 2.42, 0.05, 40), COL.gold, 0, 0.36, 0.1).skin(woodM, G.cyl(2.3, 2.3, 0.06, 40), 0, 0.39, 0.1);
+    for (let i = 0; i < 15; i++) { const a = Math.PI * (0.02 + 0.96 * i / 14); addBulb(at(Math.cos(a) * 2.45, 0.42, 0.1 + Math.sin(a) * 2.45), i % 2 ? 2 : 0, 0.8, 0.055); }
+    // the canopy: a striped cone on four poles, with a scalloped edge
+    [[-2.02, -1], [2.02, -1], [-2.02, 0.95], [2.02, 0.95]].forEach(([x, z]) => b.gloss(G.cyl(0.055, 0.055, 5.1, 10), CR, x, 2.9, z).gloss(G.ball(0.1, 10), COL.gold, x, 5.46, z));
+    const roof = lit(cloth(['#e0508c', '#f3edef'], 16), { side: THREE.DoubleSide });
+    b.skin(roof, G.sheet((u, v) => { const a = u * TAU, r = lerp(2.55, 0.06, v); return [Math.cos(a) * r, 5.42 + Math.pow(v, 1.25) * 1.25, Math.sin(a) * r]; }, 64, 8), 0, 0, -0.02).skin(roof, G.sheet((u, v) => { const a = u * TAU, q = Math.sqrt(Math.abs(Math.sin(u * 16 * Math.PI))); return [Math.cos(a) * 2.56, 5.43 - (1 - v) * (0.14 + 0.24 * q), Math.sin(a) * 2.56]; }, 160, 3), 0, 0, -0.02);
+    b.gloss(G.ball(0.13, 14), COL.gold, 0, 6.72, 0).gloss(G.heart(0.2, 0.05), PINK, 0, 7.02, 0);
+    // the body: a painted front that lights itself, cream trim, the crank and the chute
+    b.gloss(G.box(2.4, 1.86, 1.8, 0.16), PINK, 0, 1.36, 0).gloss(G.box(2.56, 0.15, 1.96, 0.06), CR, 0, 2.3, 0).gloss(G.box(2.56, 0.15, 1.96, 0.06), CR, 0, 0.49, 0);
+    const front = tex(1024, 720, (c, w, h) => { const e = c.createLinearGradient(0, 0, 0, h); e.addColorStop(0, '#ff7db4'); e.addColorStop(1, '#d92b77'); c.fillStyle = e; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(255,255,255,.13)'; for (let i = -4; i < 14; i++) { c.beginPath(); c.moveTo(i * 130, h); c.lineTo(i * 130 + 65, h); c.lineTo(i * 130 + 65 + 260, 0); c.lineTo(i * 130 + 260, 0); c.fill(); }
+      c.fillStyle = '#fff4d8'; for (let i = 0; i < 16; i++) { [22, h - 22].forEach((y) => { c.beginPath(); c.arc(34 + i * (w - 68) / 15, y, 9, 0, TAU); c.fill(); }); }
+      c.fillStyle = '#5c1035'; c.beginPath(); c.roundRect(560, 470, 410, 190, 40); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff4d8'; c.font = `800 58px ${FONT}`; c.fillText('Turn me', 842, 88); }, { words: true });
+    b.skin(lit(front), G.plane(2.2, 1.55), 0, 1.4, 0.912);
+    // the screen: a slideshow of the looks waiting inside
+    let shot = 0, pics = null; const screen = tex(336, 400, (c, w, h) => { c.fillStyle = '#ff5c9f'; c.fillRect(0, 0, w, h); if (pics) { c.imageSmoothingQuality = 'high'; c.drawImage(pics, (shot % 3) * 168, Math.floor(shot / 3) * 200, 168, 200, 0, 0, w, h); } c.fillStyle = 'rgba(13,10,17,.78)'; c.fillRect(0, h - 62, w, 62); c.fillStyle = '#ffd08a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 42px ${FONT}`; c.fillText('Win me!', w / 2, h - 30); }, { words: true });
+    b.gloss(G.box(1.12, 1.32, 0.1, 0.05), COL.gold, -0.42, 1.42, 0.93).skin(lit(screen), G.plane(0.98, 1.17), -0.42, 1.42, 0.99);
+    setInterval(() => { if (document.hidden || !pics) return; shot = (shot + 1) % 9; screen.userData.repaint(); }, 1800);
+    b.gloss(G.cyl(0.3, 0.3, 0.1, 28), COL.gold, 0.7, 1.55, 0.94, [Math.PI / 2, 0, 0]).glow(G.cyl(0.23, 0.23, 0.02, 28), '#ffe2ad', 0.7, 1.55, 1.0, [Math.PI / 2, 0, 0]).gloss(G.box(0.56, 0.11, 0.1, 0.04), CR, 0.7, 1.55, 1.05, [0, 0, 0.5]).glow(G.ball(0.1, 14), PINK, 0.93, 1.675, 1.12);
+    b.gloss(G.box(0.72, 0.42, 0.24, 0.08), '#2a1022', 0.68, 0.88, 0.92).glow(G.ball(0.15, 16), TEAL, 0.68, 0.84, 1.03).glow(G.sheet((u, v) => { const a = u * Math.PI; return [0.68 + Math.cos(a) * 0.152, 0.84 - Math.sin(a) * 0.152 * v, 1.03 + 0.15 * Math.sqrt(Math.max(0, 1 - v * v)) * Math.sin(a) + 0.004]; }, 10, 5), CR).gloss(G.box(0.84, 0.08, 0.5, 0.03), CR, 0.68, 0.64, 1.02);
+    // the dome: a real heap of capsules, two-tone and bright, behind glass
+    b.gloss(G.cyl(1.0, 1.12, 0.2, 36), COL.gold, 0, 2.46, 0); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; addBulb(at(Math.cos(a) * 1.1, 2.46, Math.sin(a) * 1.1), i % 2 ? 3 : 0, 0.7, 0.05); }
+    const caps = [PINK, TEAL, COL.gold, '#b89be6', '#ff8fbf', '#7ad0ff', '#f3a26b', '#9be37a'], CY = 3.42, CRD = 1.24; let k = 0;
+    for (let lay = 0; lay < 5; lay++) for (let ix = -3; ix <= 3; ix++) for (let iz = -3; iz <= 3; iz++) { const x = (ix + (lay % 2) * 0.5) * 0.395 + (rnd(k * 3 + 1) - 0.5) * 0.07, z = (iz + (lay % 2) * 0.5) * 0.395 + (rnd(k * 5 + 2) - 0.5) * 0.07, y = 2.62 + lay * 0.29 + (rnd(k * 7 + 3) - 0.5) * 0.06, d = Math.hypot(x, y - CY, z); k++; if (d > CRD - 0.21 || (d < 0.62 && lay < 4) || z < -0.55) continue; const c = caps[Math.floor(rnd(k * 1.7) * 8)], lc = shade(c, 0.18), dk = shade(c, -0.22), flip = rnd(k + 9) > 0.5 ? 1 : -1;
+      b.glow(G.ball(0.2, 14), (px, py) => { const q = py * flip; return q > -0.05 ? (py > 0.1 ? lc : py < -0.08 ? dk : c) : (py < -0.08 ? '#cfc2cd' : '#f6eef3'); }, x, y, z, [(rnd(k + 4) - 0.5) * 0.9, 0, (rnd(k + 6) - 0.5) * 1.1]); }
+    b.skin(GLASS, G.ball(CRD, 40), 0, CY, 0); b.skin(lit(tex(8, 8, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 8, 8); }), { transparent: true, opacity: 0.5, depthWrite: false }), G.sheet((u, v) => { const a = 2.15 + u * 0.55, e = 0.35 + v * 0.42, r = CRD + 0.012; return [Math.cos(a) * Math.cos(e) * r, CY + Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r]; }, 8, 6));
+    b.gloss(G.cyl(0.4, 0.56, 0.22, 28), COL.gold, 0, 4.66, 0).gloss(G.ball(0.17, 16), PINK, 0, 4.84, 0);
+    // Pup as a cardboard standee on one side, the poster of everything you can win on the other
+    let pup = null; const cut = tex(256, 312, (c, w, h) => { if (pup) c.drawImage(pup, 0, h - w * pup.height / pup.width, w, w * pup.height / pup.width); }); picture(PUP_IMG, (i) => { pup = i; cut.userData.repaint(); });
+    b.skin(lit(cut, { transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }), G.plane(1.12, 1.365), -1.6, 1.08, 1.12, [0, 0.3, 0]);
+    const poster = tex(504, 700, (c, w, h) => { c.fillStyle = '#1b1621'; c.fillRect(0, 0, w, h); if (pics) c.drawImage(pics, 12, 88, w - 24, h - 100); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = COL.pink; c.font = `800 62px ${FONT}`; c.fillText('Collect all 9', w / 2, 46); }, { words: true });
+    b.matte(G.cyl(0.03, 0.03, 1.2, 8), CR, 1.42, 0.95, 1.02).matte(G.cyl(0.03, 0.03, 1.2, 8), CR, 1.94, 0.95, 0.86).gloss(G.box(1.0, 1.36, 0.05, 0.03), COL.gold, 1.7, 1.3, 1.12, [-0.06, -0.3, 0]).skin(lit(poster), G.plane(0.9, 1.25), 1.692, 1.302, 1.152, [-0.06, -0.3, 0]);
+    picture(LOOKS_IMG, (i) => { pics = i; screen.userData.repaint(); poster.userData.repaint(); });
+    // a few won capsules spilled on the deck
+    [[0.95, 0.56, 1.75, PINK], [0.6, 0.56, 1.95, '#7ad0ff'], [-0.75, 0.56, 1.85, COL.gold]].forEach(([x, y, z, c], i) => b.glow(G.ball(0.15, 14), (px, py) => (py > 0 ? c : '#f0e6ed'), x, y, z, [0.5, i, 0.5 - i * 0.5]));
+    board(b, at, sign('Pup\u2019s looks', { edge: COL.gold, bg: '#7a1546', size: 165 }), { w: 3.3, h: 0.82, y: 5.4, z: 2.62, frame: PINK, lampsOn: false }); row(9, -1.6, 1.6, (x, i) => { addBulb(at(x, 5.88, 2.6), i % 2 ? 2 : 0, 0.8, 0.05); addBulb(at(x, 4.92, 2.6), i % 2 ? 0 : 2, 0.8, 0.05); });
   },
+
   arcade(g, b, at) { // an old picture-palace front: a stepped crown, neon tubes and a doorway you can see into
     const W = skin(planks('#2f7f7a', 9)), dark = '#16323a', in1 = lit(glowWall('#7d3f86', '#1a0f26', (c, w, h) => { c.fillStyle = 'rgba(255,92,159,.5)'; c.fillRect(0, h * 0.2, w, 4); c.fillStyle = 'rgba(129,216,208,.5)'; c.fillRect(0, h * 0.24, w, 3); for (let i = 0; i < 34; i++) { c.fillStyle = ['#ff5c9f', '#81d8d0', '#ffd08a'][i % 3]; c.globalAlpha = 0.6; c.fillRect(rnd(i) * w, h * 0.32 + rnd(i + 40) * h * 0.5, 4, 4); } c.globalAlpha = 1; }));
     b.skin(W, G.box(5.4, 3.7, 0.2, 0), 0, 1.85, -2.3); both((s) => b.skin(W, G.box(0.2, 3.7, 4, 0), s * 2.6, 1.85, -0.4).skin(W, G.box(1.4, 3.7, 0.24, 0), s * 2.0, 1.85, 1.6)); b.skin(W, G.box(2.7, 1.25, 0.24, 0), 0, 3.075, 1.6);
@@ -117,12 +152,14 @@ const builders = {
   stats(g, b, at) { // a fairground scoreboard: timber legs, a scrolled crown and a bulb frame. It repaints itself when a number changes
     both((s) => { b.skin(darkM, G.box(0.34, 5.3, 0.34, 0), s * 2.55, 2.65, 0).skin(darkM, G.box(0.24, 1.9, 0.2, 0), s * 2.55, 0.85, -0.55, [0.55, 0, 0]).matte(G.box(0.9, 0.24, 1.6), '#5b5266', s * 2.55, 0.12, -0.15).gloss(G.lathe([[0.2, 0], [0.2, 0.08], [0.1, 0.13], [0.2, 0.28], [0.16, 0.44], [0, 0.52]], 18), COL.gold, s * 2.55, 5.28, 0); });
     b.gloss(G.box(5.9, 4.05, 0.3, 0.1), COL.pinkD, 0, 3.15, 0.06).matte(G.box(5.5, 3.72, 0.3, 0.05), COL.ink, 0, 3.15, 0.14); const cr = new THREE.Shape(); cr.moveTo(-2.4, 0); cr.bezierCurveTo(-1.9, 0.5, -1.2, 0.2, -0.95, 0.55); cr.bezierCurveTo(-0.6, 1.02, 0.6, 1.02, 0.95, 0.55); cr.bezierCurveTo(1.2, 0.2, 1.9, 0.5, 2.4, 0); b.gloss(new THREE.ExtrudeGeometry(cr, { depth: 0.16, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3, curveSegments: 20 }), COL.pinkD, 0, 5.15, -0.02).gloss(G.heart(0.24, 0.07), COL.gold, 0, 5.62, 0.2);
-    const P = window.PupStats, face = tex(1100, 740, (c, w, h) => {
+    const P = window.PupStats; let page = 0; const pages = () => { const all = P.board().filter((r) => P.text(r) !== '' && r.value !== null && r.value !== undefined), out = []; for (let i = 0; i < all.length; i += 3) out.push(all.slice(i, i + 3)); return out.length ? out : [P.front()]; };
+    const face = tex(1100, 740, (c, w, h) => {
       const e = c.createLinearGradient(0, 0, 0, h); e.addColorStop(0, '#1c1426'); e.addColorStop(1, '#0f0a15'); c.fillStyle = e; c.fillRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = COL.pink; c.font = `800 104px ${FONT}`; c.fillText('Scoreboard', w / 2, 74);
-      const rows = P.front(); rows.forEach((r, i) => { const gap = (h - 158) / rows.length, y = 142 + i * gap, mid = y + (gap - 14) / 2; c.fillStyle = '#271d33'; c.beginPath(); c.roundRect(34, y, w - 68, gap - 14, 12); c.fill(); c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(46, y + 3, w - 92, 3);
+      const pg = pages(), rows = pg[page % pg.length]; c.fillStyle = 'rgba(243,237,239,.25)'; pg.forEach((_, k) => { c.beginPath(); c.arc(w / 2 + (k - (pg.length - 1) / 2) * 26, h - 22, k === page % pg.length ? 8 : 5, 0, TAU); c.fillStyle = k === page % pg.length ? COL.pink : 'rgba(243,237,239,.25)'; c.fill(); }); rows.forEach((r, i) => { const gap = (h - 184) / 3, y = 142 + i * gap, mid = y + (gap - 14) / 2; c.fillStyle = '#271d33'; c.beginPath(); c.roundRect(34, y, w - 68, gap - 14, 12); c.fill(); c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(46, y + 3, w - 92, 3);
         c.textAlign = 'left'; c.fillStyle = COL.cream; c.font = `600 76px ${FONT}`; { const ws = r.label.split(' '), ls = ['']; ws.forEach((q) => { const t = (ls.at(-1) + ' ' + q).trim(); if (c.measureText(t).width > 640) ls.push(q); else ls[ls.length - 1] = t; }); ls.forEach((t, k) => c.fillText(t, 66, mid + (k - (ls.length - 1) / 2) * 70 + 2, 660)); } c.textAlign = 'right'; c.fillStyle = i ? COL.cyan : COL.pink; c.font = `700 104px ${UI}`; c.fillText(P.text(r), w - 66, mid + 6, 330); });
     }, { words: true });
-    P.on(() => face.userData.repaint()); b.skin(lit(face), G.plane(5.3, 3.56), 0, 3.15, 0.3); row(12, -2.75, 2.75, (x, i) => { addBulb(at(x, 5.06, 0.26), i % 2 ? 2 : 0); addBulb(at(x, 1.24, 0.26), i % 2 ? 0 : 2); }); row(6, 1.88, 4.42, (y, i) => both((s) => addBulb(at(s * 2.84, y, 0.26), i % 2 ? 0 : 2)));
+    P.on(() => face.userData.repaint()); setInterval(() => { if (document.hidden) return; page++; face.userData.repaint(); }, 5000); // the board flips through every stat, three at a time
+    b.skin(lit(face), G.plane(5.3, 3.56), 0, 3.15, 0.3); row(12, -2.75, 2.75, (x, i) => { addBulb(at(x, 5.06, 0.26), i % 2 ? 2 : 0); addBulb(at(x, 1.24, 0.26), i % 2 ? 0 : 2); }); row(6, 1.88, 4.42, (y, i) => both((s) => addBulb(at(s * 2.84, y, 0.26), i % 2 ? 0 : 2)));
   },
   pets(o) { // a fenced yard for Gatsby and Tony, with the message wall standing at the back
     const g = new THREE.Group(); g.scale.setScalar(0.8); o.add(g); const b = new Part(g), at = local(g);
@@ -218,7 +255,7 @@ function popcorn(a) { // a popcorn cart in one of the gaps
 }
 
 export async function buildStalls(breathe) {
-  for (const s of RINGED) { const g = new THREE.Group(); s.a = ang(s.at); g.position.copy(dir(s.a).multiplyScalar(RING)); g.lookAt(0, 0, 0); scene.add(g); g.updateMatrixWorld(); s.group = g; s.front = dir(s.a).multiplyScalar(FACE); builders[s.id](g, new Part(g), local(g)); if (LANTERNS[s.id]) both((k) => lantern(s, k)); await breathe(); }
+  for (const s of RINGED) { const g = new THREE.Group(); s.a = ang(s.at); g.position.copy(dir(s.a).multiplyScalar(RING)); g.lookAt(0, 0, 0); if (s.id === 'looks') g.scale.setScalar(0.8); scene.add(g); g.updateMatrixWorld(); s.group = g; s.front = dir(s.a).multiplyScalar(FACE); builders[s.id](g, new Part(g), local(g)); if (LANTERNS[s.id]) both((k) => lantern(s, k)); await breathe(); }
   bigTop(); await breathe(); // the popcorn cart's old gap now holds Pup's looks
   // bunting from the big top to the lantern posts, and from stall to stall behind them
   const apex = vec(0, 7.15, 0); RINGED.forEach((s, i) => { if (LANTERNS[s.id]) bunting(apex.clone().add(dir(s.a + 0.26).multiplyScalar(0.5)), postAt(s.a, 1).setY(3.75), 20, 1.0, i); const n = RINGED[(i + 1) % RINGED.length], from = dir(s.a + 0.215).multiplyScalar(FACE + 1).setY(3.9), to = dir(n.a - 0.215).multiplyScalar(FACE + 1).setY(3.9), len = from.distanceTo(to); bunting(from, to, Math.max(4, Math.round(len * 1.3)), Math.min(0.7, len * 0.08), i + 2); });

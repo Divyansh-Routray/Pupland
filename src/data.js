@@ -10,6 +10,13 @@ window.CONFIG = {
     week: [30, 28, 35, 40, 78, 56, 122], // streams on each weekday, Monday first
     months: [121, 139, 129, 126, 165, 191, 159, 118, 163, 116, 109, 111], // hours streamed each month, January first, 12 numbers from TwitchTracker. null hides the busiest-month slide
     games: 33, // how many different games and categories were streamed. null leaves it out
+    // Extra numbers that tools/wrapped-maker.html fills in from TwitchTracker pages. Any left as null just skip their slide.
+    active: null, // days Pup went live
+    longestOn: null, longestTitle: null, // the day of the longest stream and its title
+    start: null, // the hour Pup usually goes live, like '9 PM'
+    streak: null, // most days live in a row
+    avg: null, // average stream length in hours
+    cal: null, // one character per day of the year, '1' if Pup was live
     // Wrapped never shows viewers, followers or subs: only time live, games, days and moments.
     moments: ['The 3AM panic', 'Impossible comeback', 'The chair slip'],
     top: [
