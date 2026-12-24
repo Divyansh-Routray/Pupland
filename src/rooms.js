@@ -492,7 +492,7 @@ const Wrapped = (() => {
   const Wd = CONFIG.wrapped, wr = $('#wr'), st = $('#wst'), DUR = 5.5;
   $('.t-pup').src = LOGO; $('#t-year').textContent = Wd.year;
   $('#t-chips').innerHTML = [['i-clock', `${Wd.hours.toLocaleString('en')} hours`], ['i-cal', `${Wd.streams} streams`], ['i-trophy', Wd.top[0][0]]].map(([ic, t]) => `<span><svg><use href="#${ic}"/></svg>${t}</span>`).join('');
-  let wi = 0, wt = 0, paused = false, on = false, hold = false, last = performance.now(), sx = 0, sT = 0;
+  let wi = 0, wt = 0, dur = 5.5, paused = false, on = false, hold = false, last = performance.now(), sx = 0, sT = 0;
   const cu = (el, to, d = 1.4) => { const t0 = performance.now(); (function f(n) { const k = Math.min(1, (n - t0) / (d * 1e3)); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString('en'); if (k < 1 && on) requestAnimationFrame(f); })(t0); };
   const days = Math.round(Wd.hours / 24 * 10) / 10;
   // ── Pup Pack: tear the foil strip off (drag it, or tap three times), then turn the cards over one at a time ──
@@ -530,6 +530,7 @@ const Wrapped = (() => {
   const scramble = (el) => { const to = el.dataset.scr, CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&*', t0 = performance.now(), dur = 900; (function f(n) { const k = Math.min(1, (n - t0) / dur), m = Math.floor(to.length * k); el.textContent = to.slice(0, m) + [...to.slice(m)].map((c) => (c === ' ' ? ' ' : CH[Math.random() * CH.length | 0])).join(''); if (k < 1 && on) requestAnimationFrame(f); else el.textContent = to; })(t0); };
   const has = (v) => v !== null && v !== undefined && !(Array.isArray(v) && !v.length);
   const LK = (CONFIG.looks || []).filter((l) => !l.old), mon = has(Wd.months) ? Wd.months.indexOf(Math.max(...Wd.months)) : -1;
+  const TOP = Wd.moments.map((u) => CONFIG.clips.find((c) => window.PupClip.slug(c.u) === window.PupClip.slug(u))).filter(Boolean);
   const S = [
     () => ({ bg: 'k', html: `${band('PUP WRAPPED ' + Wd.year)}<div class="wz-mid"><img class="wz-pup" src="${LOGO}" alt=""><h3 class="wz-title">${letters('Pup Wrapped')}</h3><div class="wz-num sm">${odo(Wd.year).replace(/,/g, '')}</div><p class="wz-p">Your year in Pupland. Tap to start.</p></div>${band('A YEAR OF STREAMS', 1)}` }),
     () => ({ bg: 'p', html: `<div class="wz-mid"><p class="wz-k">Pup streamed for</p><div class="wz-num">${odo(Wd.hours)}</div><p class="wz-big">hours</p><p class="wz-p">That is ${days} days straight. Impressive. A little worrying.</p></div>` }),
@@ -541,7 +542,10 @@ const Wrapped = (() => {
     () => ({ bg: 'k', html: `<div class="wz-mid"><p class="wz-k">Top five${has(Wd.games) ? ` out of ${Wd.games} games` : ' games'}</p><ol class="wz-list">${Wd.top.map(([n, h], i) => `<li style="--i:${i};--w:${h / Wd.top[0][1] * 100}%"><em>${i + 1}</em><b>${n}</b><span>${h}h</span></li>`).join('')}</ol></div>` }),
     () => ({ bg: 't', html: `<div class="wz-mid"><p class="wz-k">Pup goes live most on</p><h3 class="wz-title dark">${letters(Wd.day + 's')}</h3>${has(Wd.start) ? `<p class="wz-p">usually going live around <b>${Wd.start}</b></p>` : ''}<div class="wz-bars">${Wd.week.map((v, i) => { const max = Math.max(...Wd.week); return `<div><i style="--h:${Math.max(4, v / max * 100)}%;--i:${i}" class="${v === max ? 'hi' : ''}"></i><small>${'MTWTFSS'[i]}</small></div>`; }).join('')}</div></div>` }),
     LK.length > 1 && (() => ({ bg: 'k', html: `<div class="wz-mid"><p class="wz-k">Pup wore</p><div class="wz-num sm">${odo(LK.length)}</div><p class="wz-big">different looks</p><div class="wz-fan">${LK.map((l, i) => `<img src="${l.src}" alt="${l.name}" style="--i:${i};--n:${LK.length}">`).join('')}</div></div>` })),
-    () => ({ bg: 'p', html: `<div class="wz-mid"><p class="wz-k">Moments you cannot unsee</p><div class="wz-mom">${Wd.moments.map((m, i) => `<div style="--r:${(i - 1) * 4}deg;--i:${i}"><small>0${i + 1}</small><b>${m}</b></div>`).join('')}</div></div>` }),
+    TOP.length && (() => ({ bg: 'p', dur: 10, html: `<div class="wz-mid"><p class="wz-k">Top clips of ${Wd.year}</p><div class="wz-mom">${TOP.map((c, i) => `<button type="button" style="--r:${(i - 1) * 2}deg;--i:${i}"><small>${i + 1}</small><span><b>${c.t.replace(/</g, '&lt;')}</b><em>${new Date(c.d + 'T12:00').toLocaleDateString('en', { day: 'numeric', month: 'long' })}</em></span><svg aria-hidden="true"><use href="#i-play"/></svg></button>`).join('')}</div><p class="wz-p dark">Tap a clip to watch it</p><div class="wz-watch" hidden><h4></h4><div class="clip-box"></div><button class="btn2" type="button">Back to the clips</button></div></div>`, enter(el) { // the clip plays on the slide, and the story waits until it is closed
+      const w = el.querySelector('.wz-watch'), rows = [...el.querySelectorAll('.wz-mom button')]; let from = null;
+      rows.forEach((b, i) => { b.onclick = () => { from = b; hold = true; el.classList.add('watching'); w.hidden = false; w.querySelector('h4').textContent = TOP[i].t; window.PupClip.play(w.querySelector('.clip-box'), TOP[i]); SND.play('pop'); w.querySelector('.btn2').focus({ preventScroll: true }); }; });
+      w.querySelector('.btn2').onclick = () => { window.PupClip.stop(); w.querySelector('.clip-box').replaceChildren(); w.hidden = true; el.classList.remove('watching'); hold = false; wt = 0; from?.focus({ preventScroll: true }); }; } })),
     () => ({ bg: 'k', html: `${band('PANIC PANIC PANIC')}<div class="wz-mid"><p class="wz-k">The panic counter</p><div class="wz-num">${odo(Wd.panic)}</div><p class="wz-p">One every ${(Wd.hours / Wd.panic).toFixed(1)} hours. Calm, cool, collected.</p></div>${band('STAY CALM', 1)}` }),
     () => ({ ...packSlide(), bg: 'k' }),
     () => ({ bg: 'b', hold: 1, html: `<div class="wz-mid"><div class="wz-card"><div class="wz-card-top"><img src="${LOGO}" alt=""><div><small>Pup Wrapped</small><b>${Wd.year}</b></div></div><div class="wz-card-n"><div><b>${Wd.hours.toLocaleString('en')}</b><small>hours</small></div><div><b>${Wd.streams}</b><small>streams</small></div><div><b>${Wd.panic.toLocaleString('en')}</b><small>panics</small></div></div><p class="wz-card-k">Top games</p><ol>${Wd.top.slice(0, 3).map((t) => `<li>${t[0]}</li>`).join('')}</ol><p class="wz-card-k">Favourite day</p><p class="wz-card-v">${Wd.day}s</p></div><p class="wz-p dark">Screenshot this card to share it</p><div class="w-acts"><button class="btn1" id="rep" type="button">Watch again</button><button class="btn2" id="cl" type="button">Close</button></div></div>`, enter(el) { el.querySelector('#rep').onclick = () => show(0); el.querySelector('#cl').onclick = close; } }),
@@ -558,7 +562,7 @@ const Wrapped = (() => {
     if (reduce) { el.classList.add('go'); return; }
     el.classList.add('wz-anim'); const q = (x) => [...el.querySelectorAll(x)], has = (x) => x.length;
     const deco = decorate(el), tl = createTimeline({ defaults: { ease: 'out(4)' } });
-    const parts = { k: q('.wz-k'), t: q('.wz-title i'), num: q('.wz-num'), big: q('.wz-big,.wz-h'), p: q('.wz-p,.wz-quote,.w-acts'), bars: q('.wz-bars i'), li: q('.wz-list li'), fan: q('.wz-fan img'), mom: q('.wz-mom div'), card: q('.wz-card'), cal: q('.wz-cal i:not(.x)'), pup: q('.wz-pup'), mq: q('.wz-mq') };
+    const parts = { k: q('.wz-k'), t: q('.wz-title i'), num: q('.wz-num'), big: q('.wz-big,.wz-h'), p: q('.wz-p,.wz-quote,.w-acts'), bars: q('.wz-bars i'), li: q('.wz-list li'), fan: q('.wz-fan img'), mom: q('.wz-mom button'), card: q('.wz-card'), cal: q('.wz-cal i:not(.x)'), pup: q('.wz-pup'), mq: q('.wz-mq') };
     Object.values(parts).forEach((x) => has(x) && utils.set(x, { opacity: 0 }));
     tl.add(deco, { opacity: [0, 0.9], scale: [0, 1], rotate: [-90, 0], delay: stagger(70), duration: 900, ease: 'outElastic(1, .6)' }, 0);
     if (has(parts.mq)) { parts.mq.forEach((m, i) => utils.set(m, { translateX: i ? '30%' : '-30%' })); tl.add(parts.mq, { opacity: 1, translateX: '0%', duration: 900 }, 0); }
@@ -578,7 +582,7 @@ const Wrapped = (() => {
     deco.forEach((d, i) => loops.push(animate(d, { translateY: [-10 - i * 2, 10 + i * 2], rotate: [-12, 12], duration: 2600 + i * 450, delay: 900, alternate: true, loop: true, ease: 'inOut(2)' })));
   }
   function leaveSlide(done) { if (reduce) return done(); const kids = [...st.querySelectorAll('.wz-mid > *, .wz-deco i, .wz-mq')]; if (kids.length) animate(kids, { opacity: 0, translateY: -26, delay: stagger(16), duration: 240, ease: 'in(3)' }); setTimeout(done, kids.length ? 150 : 0); }
-  function render(n, s) { wi = n; wt = 0; st.className = 'sl wz wzc-' + s.bg; st.innerHTML = s.html; hold = !!s.hold; bars(); choreo(st); st.querySelectorAll('[data-scr]').forEach(scramble); if (s.enter) s.enter(st); }
+  function render(n, s) { window.PupClip.stop(); wi = n; wt = 0; dur = s.dur || DUR; st.className = 'sl wz wzc-' + s.bg; st.innerHTML = s.html; hold = !!s.hold; bars(); choreo(st); st.querySelectorAll('[data-scr]').forEach(scramble); if (s.enter) s.enter(st); }
   function show(i) {
     const n = Math.max(0, Math.min(S.length - 1, i)); if (busy) return; const s = S[n](), first = !st.innerHTML || !on;
     if (first || n === wi || matchMedia('(prefers-reduced-motion: reduce)').matches) { render(n, s); return; }
@@ -586,10 +590,10 @@ const Wrapped = (() => {
     leaveSlide(() => { flood.style.display = 'block'; flood.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)` }], { duration: 520, easing: 'cubic-bezier(.7,0,.3,1)' }).onfinish = () => { render(n, s); flood.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).onfinish = () => { flood.style.display = 'none'; busy = false; }; }; });
   }
   const open = () => { on = true; wr.classList.add('on'); SND.play('coin'); show(0); setTimeout(() => $('#wx').focus(), 50); };
-  const close = () => { on = false; wr.classList.remove('on'); $('#wopen').focus(); };
+  const close = () => { on = false; window.PupClip.stop(); wr.classList.remove('on'); $('#wopen').focus(); };
   $('#wopen').addEventListener('click', (e) => { const c = at(e.currentTarget); burst(c.x, c.y, { r: 50 }); later(220, open); });
   $('#wx').addEventListener('click', close);
-  (function f(n) { const dt = Math.min(0.05, (n - last) / 1e3); last = n; if (on && !paused && !hold) { wt += dt; if (wt >= DUR && wi < S.length - 1) show(wi + 1); } const b = $('#wbars').children[wi]; if (b && on) b.firstChild.style.width = (hold ? 100 : Math.min(100, wt / DUR * 100)) + '%'; requestAnimationFrame(f); })(last);
+  (function f(n) { const dt = Math.min(0.05, (n - last) / 1e3); last = n; if (on && !paused && !hold) { wt += dt; if (wt >= dur && wi < S.length - 1) show(wi + 1); } const b = $('#wbars').children[wi]; if (b && on) b.firstChild.style.width = (hold ? 100 : Math.min(100, wt / dur * 100)) + '%'; requestAnimationFrame(f); })(last);
   const skip = (e) => e.target.closest && e.target.closest('.tc-stage,button,a');
   wr.addEventListener('pointerdown', (e) => { if (skip(e)) return; sx = e.clientX; sT = performance.now(); paused = true; });
   wr.addEventListener('pointerup', (e) => { paused = false; if (!sT) return; const dx = e.clientX - sx, dt = performance.now() - sT; sT = 0; if (Math.abs(dx) > 50) show(wi + (dx < 0 ? 1 : -1)); else if (dt < 350) show(wi + (e.clientX < innerWidth * 0.3 ? -1 : 1)); });

@@ -38,7 +38,7 @@ waits for it, and runs the server against it; stopping the script removes the co
 `MONGODB_URI` is set, and in memory otherwise; `MONGODB_DB` overrides the database name. Set `WALL_PASSWORD`
 to seal the board behind one password (posting stays open). `npm run dev` defaults it to `pupland-dev` when it
 is unset (printed at startup) so the lock is visible locally; `WALL_PASSWORD=''` leaves the board open. The
-page's script is `src/wall-page.js`, and its styles live in `styles/style.css`.
+page's script is `src/wall-page.js`, and its styles live in `styles/wall.css`.
 
 ## Collection and wall
 - Balloons (80), candy floss (20), clips and quotes are kept in the visitor's browser, and so are wall notes, petting and treats.

@@ -5,81 +5,69 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pupland · Message wall</title>
 <meta name="description" content="Leave a message for Profoundpup: notes, doodles and little clips from chat, pinned to the shared wall.">
-<meta name="theme-color" content="#fff7fb">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles/style.css">
+<meta name="theme-color" content="#0d0a11">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><!-- only for notes written in the pixel font -->
+<link rel="stylesheet" href="styles/wall.css">
 </head>
-<body class="board-page">
+<body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-again" viewBox="0 0 20 20"><path d="M15.5 9.5a5.5 5.5 0 11-1.8-4.1M15.5 3.5v3.8h-3.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-close" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 9V6.5a3 3 0 016 0V9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="13" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-close" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
 </svg>
 
-<header class="bar">
-  <a class="brand" href="index.html"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><circle cx="10" cy="10" r="2" class="f"/></svg>Pupland</a>
-  <a class="ghost" href="index.html">← Back to the fair</a>
+<header class="top">
+  <a class="brand" href="index.html"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5S2.5 12.7 2.5 7.6A4 4 0 0110 5.6a4 4 0 017.5 2C17.5 12.7 10 17.5 10 17.5z"/></svg>Pupland</a>
+  <a href="index.html">Back to the fair</a>
 </header>
 
-<main class="board-main">
-  <section class="board-hero">
-    <p class="idx">Message wall</p>
-    <h1>Notes for Pup</h1>
-    <p class="sub">Leave a message for Profoundpup and chat. Add a picture, a gif or a little clip.</p>
-  </section>
-
-  <div class="board-layout">
-    <aside class="board-compose" aria-label="Leave a message">
-      <form class="msg-form" id="msg-form">
-        <label class="msg-lab" for="msg-name">Your name</label>
-        <input class="msg-input" id="msg-name" maxlength="40" placeholder="Who is this from?" autocomplete="nickname">
-        <p class="msg-lab" id="msg-text-lab">Message</p>
-        <div class="msg-editor-wrap">
-          <div class="msg-toolbar" role="toolbar" aria-label="Text formatting">
-            <button type="button" data-cmd="bold" aria-label="Bold" title="Bold"><b>B</b></button>
-            <button type="button" data-cmd="italic" aria-label="Italic" title="Italic"><i>I</i></button>
-            <button type="button" data-cmd="underline" aria-label="Underline" title="Underline"><u>U</u></button>
-            <span class="msg-tool-sep" aria-hidden="true"></span>
-            <label class="msg-tool msg-colour" title="Text colour"><span class="sr-only">Text colour</span><input type="color" id="msg-colour" value="#f472b6"></label>
-            <label class="msg-tool" title="Font"><span class="sr-only">Font</span><select id="msg-font"><option value="fair">Fair</option><option value="chat">Chat</option><option value="pixel">Pixel</option></select></label>
-            <label class="msg-tool" title="Size"><span class="sr-only">Size</span><select id="msg-size"><option value="sm">S</option><option value="md" selected>M</option><option value="lg">L</option><option value="xl">XL</option></select></label>
-            <span class="msg-tool-sep" aria-hidden="true"></span>
-            <button type="button" data-cmd="justifyLeft" aria-label="Align left" title="Align left"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h9M3 15h12"/></svg></button>
-            <button type="button" data-cmd="justifyCenter" aria-label="Align centre" title="Align centre"><svg viewBox="0 0 20 20"><path d="M3 5h14M5.5 10h9M4 15h12"/></svg></button>
-            <button type="button" data-cmd="justifyRight" aria-label="Align right" title="Align right"><svg viewBox="0 0 20 20"><path d="M3 5h14M8 10h9M5 15h12"/></svg></button>
-          </div>
-          <div class="msg-editor" id="msg-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="msg-text-lab" data-placeholder="Say something nice…"></div>
+<main>
+  <aside class="write pinned" aria-labelledby="write-h">
+    <div class="wh"><h2 id="write-h">Write a note</h2><a class="quiet jump" href="#board">See the notes</a></div>
+    <form id="msg-form">
+      <label class="lab" for="msg-name">Your name</label>
+      <input class="field" id="msg-name" maxlength="40" placeholder="Who is this from?" autocomplete="nickname">
+      <p class="lab" id="msg-text-lab">Your message</p>
+      <div class="edit">
+        <div class="tools msg-toolbar" role="toolbar" aria-label="Text formatting">
+          <button type="button" data-cmd="bold" aria-label="Bold" title="Bold"><b>B</b></button>
+          <button type="button" data-cmd="italic" aria-label="Italic" title="Italic"><i>I</i></button>
+          <button type="button" data-cmd="underline" aria-label="Underline" title="Underline"><u>U</u></button>
+          <button type="button" data-cmd="justifyLeft" aria-label="Align left" title="Align left"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h9M3 15h12"/></svg></button>
+          <button type="button" data-cmd="justifyCenter" aria-label="Align centre" title="Align centre"><svg viewBox="0 0 20 20"><path d="M3 5h14M5.5 10h9M4 15h12"/></svg></button>
+          <button type="button" data-cmd="justifyRight" aria-label="Align right" title="Align right"><svg viewBox="0 0 20 20"><path d="M3 5h14M8 10h9M5 15h12"/></svg></button>
+          <label title="Text colour"><span class="sr-only">Text colour</span><input type="color" id="msg-colour" value="#c9206b"></label>
+          <label title="Font"><span class="sr-only">Font</span><select id="msg-font"><option value="chat">Plain</option><option value="fair">Fancy</option><option value="pixel">Pixel</option></select></label>
+          <label title="Text size"><span class="sr-only">Text size</span><select id="msg-size"><option value="sm">Small</option><option value="md" selected>Medium</option><option value="lg">Large</option><option value="xl">Huge</option></select></label>
         </div>
-        <label class="msg-lab" for="msg-files">Pictures or clips <span>up to 6 · gif · png · jpg · webp · webm · mp4</span></label>
-        <input class="msg-file" id="msg-files" type="file" accept="image/gif,image/png,image/jpeg,image/webp,image/avif,video/webm,video/mp4" multiple>
-        <div class="msg-previews" id="msg-previews"></div>
-        <p class="msg-note" id="msg-note" role="status"></p>
-        <button class="bigbtn msg-send" id="msg-send" type="submit">Pin it to the wall</button>
-      </form>
-    </aside>
-
-    <section class="board-shared" aria-label="Shared message board">
-      <div class="wall">
-        <div class="wall-head">
-          <p class="shelf-h">The shared board</p>
-          <button class="btn2 wall-refresh" id="wall-refresh" type="button"><svg><use href="#i-again"/></svg>Refresh</button>
-        </div>
-        <div class="wall-gate" id="wall-gate" hidden>
-          <span class="wall-lock" aria-hidden="true"><svg><use href="#i-lock"/></svg></span>
-          <p class="shelf-h">The board is sealed</p>
-          <p class="note">Enter the board password to read the messages. You can still post one.</p>
-          <form class="wall-unlock" id="wall-unlock">
-            <label class="sr-only" for="wall-pass">Board password</label>
-            <input class="msg-input" id="wall-pass" type="password" maxlength="128" placeholder="Board password" autocomplete="current-password">
-            <button class="btn2" type="submit">Unlock</button>
-          </form>
-          <p class="msg-note" id="wall-note" role="alert"></p>
-        </div>
-        <div class="wall-list" id="wall-list" aria-live="polite"><p class="wall-empty">Loading the board…</p></div>
+        <div class="editor" id="msg-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="msg-text-lab" data-placeholder="Say something nice…"></div>
       </div>
-    </section>
-  </div>
+      <p class="lab">Pictures or clips <span>Up to 6 files, 10 MB each</span></p>
+      <label class="files">Add pictures or clips<input id="msg-files" type="file" accept="image/gif,image/png,image/jpeg,image/webp,image/avif,video/webm,video/mp4" multiple></label>
+      <div class="prevs" id="msg-previews"></div>
+      <p class="say" id="msg-note" role="status"></p>
+      <button class="go" id="msg-send" type="submit">Pin it to the wall</button>
+    </form>
+  </aside>
+
+  <section class="board" id="board" aria-labelledby="wall-h">
+    <span class="bulbs" aria-hidden="true"></span>
+    <div class="head">
+      <img src="assets/pup-logo.webp" alt="">
+      <div><h1 id="wall-h">Message wall</h1><p id="wall-count">Notes for Pup, from chat</p></div>
+      <button class="quiet" id="wall-refresh" type="button" aria-label="Refresh the notes"><svg aria-hidden="true"><use href="#i-again"/></svg>Refresh</button>
+    </div>
+    <div class="msg pinned" id="wall-gate" hidden>
+      <h2>The wall is locked</h2>
+      <p>Enter the password to read the notes. You can still pin one up without it.</p>
+      <form id="wall-unlock">
+        <label class="sr-only" for="wall-pass">Wall password</label>
+        <input class="field" id="wall-pass" type="password" maxlength="128" placeholder="Wall password" autocomplete="current-password">
+        <button class="go" type="submit">Unlock</button>
+      </form>
+      <p id="wall-note" role="alert"></p>
+    </div>
+    <div class="notes" id="wall-list" aria-live="polite"></div>
+  </section>
 </main>
 <script src="src/wall-page.js"></script>
 </body>
